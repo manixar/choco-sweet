@@ -4,14 +4,14 @@ import { PageShell } from '../../components/layout/PageShell';
 import { Icon } from '../../components/ui/Icon';
 import { CheckoutProgress, OptionTile, OrderedPastry, OrderSummary, PageIntro, ui } from '../../components/ui/ui';
 import { useCart } from '../../state/cart';
-import { faNumber, toman } from '../../lib/format';
+import { asset, faNumber, toman } from '../../lib/format';
 import l from '../../styles/checkout-layout.module.css';
 import s from './Review.module.css';
 
 export default function Review() {
   const navigate = useNavigate();
   const { lines } = useCart();
-  const [payment, setPayment] = useState<'online' | 'wallet'>('online');
+  const [payment, setPayment] = useState<'online' | 'wallet' | 'snappay'>('online');
   const [accepted, setAccepted] = useState(true);
 
   return (
@@ -83,15 +83,16 @@ export default function Review() {
                   </span>
                 </span>
               </OptionTile>
-              <OptionTile name="payment" selected={payment === 'wallet'} onSelect={() => setPayment('wallet')} className={s.option}>
+              <OptionTile name="payment" selected={payment === 'snappay'} onSelect={() => setPayment('snappay')} className={s.option}>
                 <span className={s.optionText}>
-                  <span className={`${s.optionTitle} ${payment === 'wallet' ? s.optionSelectedTitle : ''}`}>
-                   پرداخت با اسنپ پی
+                  <span className={`${s.optionTitle} ${payment === 'snappay' ? s.optionSelectedTitle : ''}`}>
+                    پرداخت با اسنپ‌پی
                   </span>
-                  <span className={`${s.optionHint} ${payment === 'wallet' ? s.optionSelectedHint : ''}`}>
-                    موجودی: ۰ تومان • نیاز به شارژ
+                  <span className={`${s.optionHint} ${payment === 'snappay' ? s.optionSelectedHint : ''}`}>
+                    الان بخر، در ۴ قسط پرداخت کن
                   </span>
                 </span>
+                <img src={asset('logo/snappay.webp')} alt="اسنپ‌پی" className={s.optionLogo} width={40} height={40} />
               </OptionTile>
             </div>
             <label className={s.terms}>

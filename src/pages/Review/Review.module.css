@@ -151,3 +151,13 @@
     white-space: normal;
   }
 }
+
+/* payment provider logo at the end of its option */
+.optionLogo {
+  margin-inline-start: auto;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  object-fit: contain;
+  border-radius: 12px;
+}
