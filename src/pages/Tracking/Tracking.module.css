@@ -405,3 +405,39 @@
     white-space: normal;
   }
 }
+/* text wraps inside its card (real orders have long item lists and addresses) */
+.arrivalInfo,
+.status,
+.disclaimer,
+.milestoneText,
+.contents,
+.strong,
+.window,
+.address {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.contents .strong {
+  line-height: 1.9;
+}
+
+.detailsHead {
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+/* route card title/note fit the card */
+.routeTitle,
+.routeNote {
+  width: auto;
+  left: 23px;
+}
+
+@media (max-width: 700px) {
+  .arrivalTime {
+    font-size: 22px;
+    line-height: 1.6;
+  }
+}
