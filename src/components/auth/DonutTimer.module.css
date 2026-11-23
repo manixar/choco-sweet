@@ -1,0 +1,340 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.stageCard {
+  position: relative;
+  width: 100%;
+  max-width: 300px;
+  padding: 8px 10px 12px;
+  border-radius: 24px;
+  background:
+    radial-gradient(80% 70% at 50% 60%, #fff, transparent 70%),
+    linear-gradient(180deg, #fcefdc, #f6e4cc);
+  box-shadow: inset 0 0 0 1px rgba(90, 45, 30, 0.08);
+}
+
+.scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  animation: sceneIn 0.45s cubic-bezier(0.34, 1.5, 0.64, 1) both;
+}
+
+@keyframes sceneIn {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(6px);
+  }
+}
+
+/* six little dots: which step of the bake we are on */
+.steps {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.steps li {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(90, 45, 30, 0.15);
+  transition:
+    background 0.3s,
+    width 0.3s;
+}
+
+.stepDone {
+  background: var(--color-accent) !important;
+}
+
+.stepNow {
+  width: 20px !important;
+  border-radius: 4px !important;
+  background: var(--color-accent) !important;
+  animation: blink 1s ease-in-out infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.caption {
+  min-height: 1.8em;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text);
+  text-align: center;
+}
+
+.bar {
+  width: 200px;
+  max-width: 80%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-accent-tint);
+  overflow: hidden;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f6c42f, var(--color-accent));
+  transition: width 1s linear;
+}
+
+.clock {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.digits {
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- scene motion ---------- */
+.whisk {
+  animation: whisk 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes whisk {
+  from {
+    transform: rotate(-22deg);
+  }
+  to {
+    transform: rotate(18deg);
+  }
+}
+
+.batter {
+  animation: batter 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes batter {
+  to {
+    transform: translateY(1.5px);
+  }
+}
+
+.puffs circle {
+  animation: puff 1.4s ease-out infinite;
+}
+
+.puffs circle:nth-child(2) {
+  animation-delay: 0.45s;
+}
+
+.puffs circle:nth-child(3) {
+  animation-delay: 0.9s;
+}
+
+@keyframes puff {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.6);
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px) scale(1.4);
+  }
+}
+
+.squash {
+  animation: squash 0.9s ease-in-out infinite;
+}
+
+@keyframes squash {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  45% {
+    transform: scale(1.22, 0.72);
+  }
+  70% {
+    transform: scale(0.94, 1.08);
+  }
+}
+
+.pin {
+  animation: roll 0.9s ease-in-out infinite;
+}
+
+@keyframes roll {
+  0%,
+  100% {
+    transform: translate(-26px, 0);
+  }
+  45% {
+    transform: translate(10px, 14px);
+  }
+  70% {
+    transform: translate(26px, 2px);
+  }
+}
+
+.cutter {
+  animation: stamp 1.3s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+}
+
+@keyframes stamp {
+  0%,
+  100% {
+    transform: translateY(-34px);
+  }
+  45%,
+  55% {
+    transform: translateY(26px);
+  }
+}
+
+.newRing {
+  animation: reveal 1.3s ease-out infinite;
+}
+
+@keyframes reveal {
+  0%,
+  50% {
+    opacity: 0;
+  }
+  70%,
+  100% {
+    opacity: 1;
+  }
+}
+
+.heat path {
+  animation: heat 1.2s ease-in-out infinite;
+}
+
+.heat path:nth-child(2) {
+  animation-delay: 0.3s;
+}
+
+.heat path:nth-child(3) {
+  animation-delay: 0.6s;
+}
+
+@keyframes heat {
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  50% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.windowGlow {
+  animation: glow 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.lamp {
+  animation: blink 0.8s steps(2) infinite;
+}
+
+.pop {
+  animation: pop 0.8s cubic-bezier(0.3, 1.8, 0.5, 1) both;
+}
+
+@keyframes pop {
+  from {
+    transform: translateY(40px) scale(0.5);
+  }
+}
+
+.sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twinkle 1.4s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1) rotate(45deg);
+  }
+}
+
+.stream {
+  transform-box: fill-box;
+  transform-origin: center top;
+  animation: stream 0.35s linear infinite alternate;
+}
+
+@keyframes stream {
+  to {
+    transform: scaleX(0.7);
+  }
+}
+
+.sprinkle {
+  animation: sprinkle 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes sprinkle {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+.wiggle {
+  animation: wiggle 1.6s ease-in-out infinite;
+}
+
+@keyframes wiggle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-4deg);
+  }
+  75% {
+    transform: rotate(4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene,
+  .scene *,
+  .stepNow {
+    animation: none !important;
+  }
+}

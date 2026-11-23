@@ -1,27 +1,31 @@
 import { PageShell } from '../../components/layout/PageShell';
 import { Icon } from '../../components/ui/Icon';
 import { Action, PageIntro, ui } from '../../components/ui/ui';
-import { sampleOrder as o } from '../../data/order';
+import { getLastOrder } from '../../data/order';
+import { faNumber } from '../../lib/format';
 import { asset } from '../../lib/format';
 import l from '../../styles/checkout-layout.module.css';
 import s from './Tracking.module.css';
 
 type MilestoneState = 'done' | 'current' | 'pending';
 
-const MILESTONES: { title: string; time: string; state: MilestoneState; icon: string }[] = [
-  { title: 'ثبت و پرداخت سفارش', time: 'جمعه ۱ آبان • ساعت ۰۹:۱۰', state: 'done', icon: 'icons/check-16-dark.svg' },
-  { title: 'پخت و بسته‌بندی تازه', time: 'جمعه ۱ آبان • ساعت ۰۹:۳۵', state: 'done', icon: 'icons/check-16-dark.svg' },
-  { title: 'در مسیر شما', time: 'تحویل به پیک • ساعت ۱۰:۰۵', state: 'current', icon: 'icons/truck-16-accent.svg' },
-  { title: 'تحویل درِ خانه', time: 'زمان تخمینی: امروز ساعت ۱۰:۴۵', state: 'pending', icon: 'icons/package-check.svg' },
+const milestones = (paidAt: string): { title: string; time: string; state: MilestoneState; icon: string }[] => [
+  { title: 'ثبت و پرداخت سفارش', time: paidAt, state: 'done', icon: 'icons/check-16-dark.svg' },
+  { title: 'پخت و بسته‌بندی تازه', time: 'در روز تحویل، چند ساعت پیش از ارسال', state: 'current', icon: 'icons/croissant.svg' },
+  { title: 'در مسیر شما', time: 'با پیامک خبرت می‌کنیم', state: 'pending', icon: 'icons/truck-16-accent.svg' },
+  { title: 'تحویل درِ خانه', time: 'در بازهٔ انتخابی شما', state: 'pending', icon: 'icons/package-check.svg' },
 ];
+const ORDER_STEPS = true;
 
 export default function Tracking() {
+  const o = getLastOrder();
+  const MILESTONES = milestones(o.paidAt);
   return (
     <PageShell>
       <div className={l.grid}>
         <div className={l.intro} style={{ gridRow: 1 }}>
           <PageIntro
-            eyebrow={`نمونه سفارش • ${o.number}`}
+            eyebrow={o.sample ? `نمونه سفارش • ${o.number}` : `سفارش ${o.number}`}
             title="لذت، در مسیر شماست."
             copy="از آخرین لایهٔ خمیر تا زنگ در؛ مسیر جعبه‌تان را اینجا ببینید."
           />
@@ -29,16 +33,16 @@ export default function Tracking() {
         <div className={s.arrival}>
           <Icon src="icons/clock.svg" size={30} />
           <div className={s.arrivalInfo}>
-            <p className={s.arrivalLabel}>زمان تخمینی رسیدن</p>
-            <p className={s.arrivalTime}>امروز، ساعت ۱۰:۴۵</p>
+            <p className={s.arrivalLabel}>بازهٔ تحویل</p>
+            <p className={s.arrivalTime}>{o.deliveryWindow || '—'}</p>
           </div>
         </div>
         <div className={`${l.fullRow} ${s.banner}`} role="status">
           <p className={s.status}>
             <Icon src="icons/live-dot.svg" size={6} className={s.live} />
-            سفارش شما به پیک تحویل داده شد
+            {o.sample ? 'این یک سفارش نمونه است' : 'سفارش شما ثبت شد و در صف پخت است'}
           </p>
-          <p className={s.disclaimer}>اطلاعات این صفحه نمایشی است؛ مرسولهٔ واقعی نیست.</p>
+          <p className={s.disclaimer}>{o.sample ? 'هنوز سفارشی ثبت نکرده‌اید؛ اولین جعبه‌تان را بچینید.' : 'هر مرحله را با پیامک هم به شما خبر می‌دهیم.'}</p>
         </div>
       </div>
 
@@ -117,11 +121,12 @@ export default function Tracking() {
             </p>
           </div>
           <div className={s.thumbs}>
-            <img src={asset('products/portrait-pistachio.png')} alt="نیویورک رول پسته" className={s.thumb} />
-            <img src={asset('products/thumb-butter-croissants.png')} alt="کروسان کره‌ای" className={s.thumb} />
+            {o.items.slice(0, 3).map((it) => (
+              <img key={it.name} src={asset(it.image)} alt={it.name} className={s.thumb} />
+            ))}
           </div>
           <div className={`${s.stack} ${s.contents}`}>
-            <p className={s.strong}>۱ رول پسته + ۲ کروسان کره‌ای</p>
+            <p className={s.strong}>{o.items.map((it) => `${faNumber(it.qty)} ${it.name}`).join(' + ')}</p>
             <p className={s.small}>۱ جعبه محافظ • ۳ شیرینی</p>
           </div>
           <div className={ui.divider} />

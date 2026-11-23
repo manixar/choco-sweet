@@ -12,7 +12,7 @@ const PAGE = 12;
 
 type Sort = 'featured' | 'newest' | 'cheap' | 'expensive';
 const SORTS: { id: Sort; label: string }[] = [
-  { id: 'featured', label: 'پیشنهاد چوکو بار' },
+  { id: 'featured', label: 'پیشنهاد چوکوبار' },
   { id: 'newest', label: 'تازه‌ترین‌ها' },
   { id: 'cheap', label: 'ارزان‌ترین' },
   { id: 'expensive', label: 'گران‌ترین' },
@@ -67,7 +67,7 @@ export default function AllProducts() {
 
       <header className={s.hero}>
         <div>
-          <h1 className={s.heading}>ویترین کامل چوکو بار</h1>
+          <h1 className={s.heading}>ویترین کامل چوکوبار</h1>
           <p className={s.lede}>
             {faNumber(products.length)} شیرینی و نان تازه؛ بگرد، بچین و جعبه خودت رو بساز.
           </p>

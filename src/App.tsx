@@ -9,6 +9,9 @@ import Review from './pages/Review/Review';
 import Confirmation from './pages/Confirmation/Confirmation';
 import Tracking from './pages/Tracking/Tracking';
 import { Awning } from './components/layout/Awning';
+import { AuthFlow } from './components/auth/AuthFlow';
+import { CheckoutGate } from './components/layout/CheckoutGate';
+import { PageMeta } from './components/layout/PageMeta';
 import { PwaUi } from './pwa/PwaUi';
 import { BoxDock } from './components/box/BoxDock';
 import { AppBar } from './components/layout/AppBar';
@@ -25,17 +28,19 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
+      <PageMeta />
       <Awning />
       <PwaUi />
       <BoxDock />
       <AppBar />
+      <AuthFlow />
       <Routes>
         <Route path="/" element={<Collection />} />
         <Route path="/collection" element={<AllProducts />} />
         <Route path="/product/:slug" element={<Product />} />
         <Route path="/cart" element={<Cart />} />
-        <Route path="/checkout/shipping" element={<Shipping />} />
-        <Route path="/checkout/review" element={<Review />} />
+        <Route path="/checkout/shipping" element={<CheckoutGate><Shipping /></CheckoutGate>} />
+        <Route path="/checkout/review" element={<CheckoutGate><Review /></CheckoutGate>} />
         <Route path="/order/confirmed" element={<Confirmation />} />
         <Route path="/order/tracking" element={<Tracking />} />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -313,3 +313,13 @@
     flex-direction: column;
   }
 }
+
+/* ordered pastry: long names wrap */
+.pastryInfo {
+  min-width: 0;
+}
+.pastryName,
+.pastryMeta {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

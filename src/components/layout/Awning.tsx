@@ -13,7 +13,7 @@ export function Awning({ logo = 'logo/logo-mark.png' }: { logo?: string }) {
       <div className={s.canopy} aria-hidden />
       <div className={s.valance} aria-hidden />
 
-      <Link to="/" className={s.sign} aria-label="چوکو بار — صفحهٔ اصلی">
+      <Link to="/" className={s.sign} aria-label="چوکوبار — صفحهٔ اصلی">
         <span className={s.hook} aria-hidden />
         <span className={s.badge}>
           <img src={asset(logo)} alt="" draggable={false} />

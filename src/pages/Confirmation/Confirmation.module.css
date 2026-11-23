@@ -278,3 +278,48 @@
     white-space: normal;
   }
 }
+
+/* gift card: phones */
+@media (max-width: 700px) {
+  .gift {
+    height: auto;
+    max-width: none;
+    padding: 28px 20px 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+  }
+  .giftGlow {
+    left: 50%;
+    top: 60px;
+    width: 120%;
+    height: auto;
+    transform: translateX(-50%);
+  }
+  .giftBrand,
+  .giftOverline,
+  .giftBox,
+  .giftMessage {
+    position: static;
+    transform: none;
+    width: 100%;
+  }
+  .giftBrand {
+    font-size: 30px;
+  }
+  .giftBox {
+    width: 100%;
+    max-width: 320px;
+    height: auto;
+    margin: 6px auto 0;
+  }
+  .giftMessage {
+    align-items: center;
+  }
+  .giftHeading {
+    white-space: normal;
+    font-size: 18px;
+  }
+}

@@ -100,3 +100,33 @@
     gap: 16px;
   }
 }
+
+/* header: phones */
+@media (max-width: 700px) {
+  .nav {
+    height: auto;
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+  .brand {
+    gap: 10px;
+  }
+  .dailyBake,
+  .separator {
+    display: none;
+  }
+  .controls {
+    width: 100%;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .basket {
+    height: 36px;
+    padding: 0 12px;
+    gap: 6px;
+  }
+  .baseline {
+    margin-top: 16px;
+  }
+}

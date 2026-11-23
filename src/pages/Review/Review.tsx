@@ -1,18 +1,23 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { PageShell } from '../../components/layout/PageShell';
 import { Icon } from '../../components/ui/Icon';
 import { CheckoutProgress, OptionTile, OrderedPastry, OrderSummary, PageIntro, ui } from '../../components/ui/ui';
 import { useCart } from '../../state/cart';
+import { placeOrder } from '../../data/order';
+import { currentShipping } from '../../state/checkout';
+import { formatMobile } from '../../lib/persian';
 import { asset, faNumber, toman } from '../../lib/format';
 import l from '../../styles/checkout-layout.module.css';
 import s from './Review.module.css';
 
 export default function Review() {
   const navigate = useNavigate();
-  const { lines } = useCart();
+  const { lines, subtotal, shipping, total, clear } = useCart();
   const [payment, setPayment] = useState<'online' | 'wallet' | 'snappay'>('online');
   const [accepted, setAccepted] = useState(true);
+  const delivery = currentShipping();
+  if (!delivery) return <Navigate to="/checkout/shipping" replace />;
 
   return (
     <PageShell>
@@ -31,22 +36,24 @@ export default function Review() {
         <div className={`${l.mainCol} ${s.column}`}>
           <section className={`${ui.card} ${s.shipping}`} aria-label="اطلاعات تحویل">
             <div className={s.shippingHead}>
-              <h2 className={s.recipient}>تحویل به مشتری نمونه</h2>
+              <h2 className={s.recipient}>تحویل به {delivery.recipient}</h2>
               <Link to="/checkout/shipping" className={s.edit}>
                 ویرایش اطلاعات
               </Link>
             </div>
-            <p className={s.address}>تهران، خیابان نمونه، پلاک ۱۲، واحد ۳ (آدرس نمایشی)</p>
+            <p className={s.address}>
+              {delivery.method === 'pickup' ? 'دریافت حضوری از کارگاه چوکوبار' : `${delivery.city}، ${delivery.address}`}
+            </p>
             <div className={s.preview}>
               <p className={s.schedule}>
                 <Icon src="icons/truck-18-accent.svg" size={18} />
-                پیک محافظ تازگی • جمعه ۱ آبان، ۱۰ تا ۱۲
+                {delivery.method === 'pickup' ? 'دریافت حضوری' : 'پیک محافظ تازگی'} • {delivery.slot}
               </p>
               <p className={s.phone}>
-                همراه: <bdi dir="ltr">۰۹•• ••• ••••</bdi>
+                همراه: <bdi dir="ltr">{formatMobile(delivery.mobile)}</bdi>
               </p>
             </div>
-            <p className={s.note}>یادداشت شما: لطفاً پیش از رسیدن تماس بگیرید.</p>
+            {delivery.note && <p className={s.note}>یادداشت شما: {delivery.note}</p>}
           </section>
 
           <div className={ui.pastryRow}>
@@ -76,7 +83,7 @@ export default function Review() {
               <OptionTile name="payment" selected={payment === 'wallet'} onSelect={() => setPayment('wallet')} className={s.option}>
                 <span className={s.optionText}>
                   <span className={`${s.optionTitle} ${payment === 'wallet' ? s.optionSelectedTitle : ''}`}>
-                    کیف پول چوکو بار
+                    کیف پول چوکوبار
                   </span>
                   <span className={`${s.optionHint} ${payment === 'wallet' ? s.optionSelectedHint : ''}`}>
                     موجودی: ۰ تومان • نیاز به شارژ
@@ -114,7 +121,10 @@ export default function Review() {
           <OrderSummary
             actionLabel="ثبت سفارش و پرداخت"
             onAction={() => {
-              if (accepted) navigate('/order/confirmed');
+              if (!accepted || !lines.length) return;
+              placeOrder(lines, { subtotal, shipping, total }, payment, delivery);
+              clear();
+              navigate('/order/confirmed');
             }}
           />
         </div>

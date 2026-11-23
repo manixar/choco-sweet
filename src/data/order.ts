@@ -1,10 +1,35 @@
-/** Sample order shown on the confirmation and tracking pages (static, as in the design). */
-export const sampleOrder = {
+import type { CartLine } from '../state/cart';
+import { faNumber } from '../lib/format';
+import { formatMobile } from '../lib/persian';
+import type { ShippingInfo } from '../state/checkout';
+
+/** What the confirmation and tracking pages show. */
+export interface Order {
+  number: string;
+  /** true for the built-in demo order (nothing was bought yet) */
+  sample: boolean;
+  items: { name: string; meta: string; image: string; qty: number }[];
+  count: number;
+  total: string;
+  breakdown: string;
+  paidVia: string;
+  paidAt: string;
+  deliveryWindow: string;
+  recipient: string;
+  address: string;
+}
+
+const toman = (n: number) => `${faNumber(n)} تومان`;
+
+/** Demo order from the original design, shown only before anything was ordered. */
+export const sampleOrder: Order = {
   number: 'CH-۲۰۴۸',
+  sample: true,
   items: [
-    { name: 'نیویورک رول پسته', meta: '۱ عدد • ۲۴۰٬۰۰۰ تومان', image: 'products/portrait-pistachio.png' },
-    { name: 'کروسان کره‌ای', meta: '۲ عدد • ۲۴۰٬۰۰۰ تومان', image: 'products/thumb-croissant.png' },
+    { name: 'نیویورک رول پسته', meta: '۱ عدد • ۲۴۰٬۰۰۰ تومان', image: 'products/portrait-pistachio.png', qty: 1 },
+    { name: 'کروسان کره‌ای', meta: '۲ عدد • ۲۴۰٬۰۰۰ تومان', image: 'products/thumb-croissant.png', qty: 2 },
   ],
+  count: 3,
   total: '۵۴۰٬۰۰۰ تومان',
   breakdown: 'محصولات ۴۸۰٬۰۰۰ + ارسال ۶۰٬۰۰۰ تومان',
   paidVia: 'پرداخت‌شده • درگاه آنلاین',
@@ -13,3 +38,76 @@ export const sampleOrder = {
   recipient: 'مشتری نمونه',
   address: 'تهران، خیابان نمونه، پلاک ۱۲، واحد ۳ (آدرس نمایشی)',
 };
+
+const KEY = 'chocobar-last-order';
+
+const PAYMENT_LABELS: Record<string, string> = {
+  online: 'درگاه آنلاین',
+  wallet: 'کیف پول چوکوبار',
+  snappay: 'اسنپ‌پی',
+};
+
+const persianDate = (d: Date, opts: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('fa-IR-u-ca-persian', opts).format(d);
+
+/** e.g. «شنبه ۳۰ آبان ۱۴۰۵» */
+const persianDay = (d: Date) => {
+  const part = (o: Intl.DateTimeFormatOptions) => persianDate(d, o);
+  return `${part({ weekday: 'long' })} ${part({ day: 'numeric' })} ${part({ month: 'long' })} ${part({ year: 'numeric' }).replace(/[^۰-۹]/g, '')}`;
+};
+
+let lastOrderCache: Order | null = null;
+
+/** Turn the current cart into an order and remember it on this device. */
+export function placeOrder(
+  lines: CartLine[],
+  totals: { subtotal: number; shipping: number; total: number },
+  payment = 'online',
+  delivery?: ShippingInfo | null,
+): Order {
+  const now = new Date();
+  const order: Order = {
+    number: `CH-${String(1000 + Math.floor(Math.random() * 9000)).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d])}`,
+    sample: false,
+    items: lines.map((l) => ({
+      name: l.product.name,
+      meta: `${faNumber(l.qty)} عدد • ${toman(l.product.price * l.qty)}`,
+      image: l.product.images.cart ?? l.product.images.thumb ?? l.product.images.portrait,
+      qty: l.qty,
+    })),
+    count: lines.reduce((n, l) => n + l.qty, 0),
+    total: toman(totals.total),
+    breakdown: totals.shipping
+      ? `محصولات ${faNumber(totals.subtotal)} + ارسال ${faNumber(totals.shipping)} تومان`
+      : `محصولات ${faNumber(totals.subtotal)} تومان • دریافت حضوری`,
+    paidVia: `پرداخت‌شده • ${PAYMENT_LABELS[payment] ?? payment}`,
+    paidAt: `${persianDay(now)} • ساعت ${persianDate(now, { hour: '2-digit', minute: '2-digit', hour12: false })}`,
+    deliveryWindow: delivery?.slot ?? '',
+    recipient: delivery ? `${delivery.recipient} • ${formatMobile(delivery.mobile)}` : '',
+    address:
+      delivery?.method === 'pickup'
+        ? 'دریافت حضوری از کارگاه چوکوبار'
+        : delivery
+          ? `${delivery.city}، ${delivery.address}${delivery.postalCode ? ` • کد پستی ${delivery.postalCode}` : ''}`
+          : '',
+  };
+  try {
+    localStorage.setItem(KEY, JSON.stringify(order));
+  } catch {
+    /* private mode: the order still shows for this visit */
+  }
+  lastOrderCache = order;
+  return order;
+}
+
+/** The customer's last order on this device, or the demo order if there is none. */
+export function getLastOrder(): Order {
+  if (lastOrderCache) return lastOrderCache;
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return (lastOrderCache = JSON.parse(raw) as Order);
+  } catch {
+    /* ignore */
+  }
+  return sampleOrder;
+}

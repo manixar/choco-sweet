@@ -1,11 +1,13 @@
 import { PageShell } from '../../components/layout/PageShell';
 import { Icon } from '../../components/ui/Icon';
 import { Action, OrderedPastry, ui } from '../../components/ui/ui';
-import { sampleOrder as o } from '../../data/order';
+import { getLastOrder } from '../../data/order';
+import { faNumber } from '../../lib/format';
 import { asset } from '../../lib/format';
 import s from './Confirmation.module.css';
 
 export default function Confirmation() {
+  const o = getLastOrder();
   return (
     <PageShell>
       <div className={s.grid}>
@@ -16,7 +18,7 @@ export default function Confirmation() {
                 <Icon src="icons/check-32.svg" size={32} />
               </span>
               <div className={s.statementCopy}>
-                <p className={s.eyebrow}>نمونه سفارش • پرداخت موفق</p>
+                <p className={s.eyebrow}>{o.sample ? 'نمونه سفارش • پرداخت موفق' : 'پرداخت موفق'}</p>
                 <h1 className={s.title}>لحظهٔ شیرین شما ثبت شد.</h1>
               </div>
             </div>
@@ -33,7 +35,7 @@ export default function Confirmation() {
 
             <div className={ui.pastryRow}>
               {o.items.map((it) => (
-                <OrderedPastry key={it.name} {...it} />
+                <OrderedPastry key={it.name} name={it.name} meta={it.meta} image={it.image} />
               ))}
             </div>
 
@@ -53,7 +55,7 @@ export default function Confirmation() {
             <div className={ui.divider} />
 
             <div className={s.delivery}>
-              <p className={s.deliveryDate}>تحویل {o.deliveryWindow}</p>
+              <p className={s.deliveryDate}>{o.deliveryWindow ? `تحویل ${o.deliveryWindow}` : 'تحویل در بازهٔ انتخابی شما'}</p>
               <p className={s.deliveryAddress}>
                 {o.recipient} • {o.address}
               </p>
@@ -77,7 +79,7 @@ export default function Confirmation() {
           <p className={s.giftOverline}>با ظرافت پخته، با عشق بسته‌بندی می‌شود</p>
           <img src={asset('decor/gift-box.png')} alt="جعبه هدیه چوکوبار" className={s.giftBox} />
           <div className={s.giftMessage}>
-            <p className={s.giftHeading}>یک جعبه، سه لحظهٔ شیرین</p>
+            <p className={s.giftHeading}>یک جعبه، {faNumber(o.count)} لحظهٔ شیرین</p>
             <p className={s.giftCopy}>از دست‌های قناد ما تا خانهٔ شما؛ تازه، ظریف و آمادهٔ لذت بردن.</p>
           </div>
         </aside>

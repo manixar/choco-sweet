@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../state/auth';
 import { PageShell } from '../../components/layout/PageShell';
 import { Icon } from '../../components/ui/Icon';
 import { Action, CheckoutProgress, OrderSummary, PageIntro, ui } from '../../components/ui/ui';
@@ -10,6 +11,8 @@ import s from './Cart.module.css';
 
 export default function Cart() {
   const { lines, setQty, remove } = useCart();
+  const { requireLogin } = useAuth();
+  const navigate = useNavigate();
 
   return (
     <PageShell>
@@ -79,7 +82,10 @@ export default function Cart() {
         </section>
 
         <div className={l.asideCol}>
-          <OrderSummary actionLabel="ادامه و انتخاب ارسال" to={lines.length ? '/checkout/shipping' : undefined} />
+          <OrderSummary
+            actionLabel="ادامه و انتخاب ارسال"
+            onAction={lines.length ? () => requireLogin(() => navigate('/checkout/shipping')) : undefined}
+          />
         </div>
       </div>
     </PageShell>

@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { getProduct, SHIPPING_FEE, type Product } from '../data/products';
+import type { DeliveryMethod } from './checkout';
 
 export interface CartLine {
   product: Product;
@@ -15,18 +16,51 @@ interface CartValue {
   add: (slug: string) => void;
   setQty: (slug: string, qty: number) => void;
   remove: (slug: string) => void;
+  clear: () => void;
+  method: DeliveryMethod;
+  setMethod: (m: DeliveryMethod) => void;
 }
 
 const CartContext = createContext<CartValue | null>(null);
 
-// Starting basket matches the Figma file: 1 pistachio roll + 2 butter croissants.
-const INITIAL: { slug: string; qty: number }[] = [
-  { slug: 'pistachio-new-york-roll', qty: 1 },
-  { slug: 'butter-croissant', qty: 2 },
-];
+const STORAGE_KEY = 'chocobar-cart';
+
+// The box starts empty and is remembered on this device between visits.
+function loadCart(): { slug: string; qty: number }[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((i) => i && typeof i.slug === 'string' && i.qty > 0) : [];
+  } catch {
+    return [];
+  }
+}
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState(INITIAL);
+  const [items, setItems] = useState(loadCart);
+  const [method, setMethodState] = useState<DeliveryMethod>(() => {
+    try {
+      return localStorage.getItem('chocobar-method') === 'pickup' ? 'pickup' : 'courier';
+    } catch {
+      return 'courier';
+    }
+  });
+  const setMethod = useCallback((m: DeliveryMethod) => {
+    setMethodState(m);
+    try {
+      localStorage.setItem('chocobar-method', m);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch {
+      /* private mode / storage full: the cart still works for this visit */
+    }
+  }, [items]);
 
   const add = useCallback((slug: string) => {
     setItems((prev) => {
@@ -44,6 +78,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const remove = useCallback((slug: string) => setItems((prev) => prev.filter((i) => i.slug !== slug)), []);
+  const clear = useCallback(() => setItems([]), []);
 
   const value = useMemo<CartValue>(() => {
     const lines = items
@@ -51,9 +86,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       .filter((l) => Boolean(l.product));
     const count = lines.reduce((s, l) => s + l.qty, 0);
     const subtotal = lines.reduce((s, l) => s + l.qty * l.product.price, 0);
-    const shipping = lines.length ? SHIPPING_FEE : 0;
-    return { lines, count, subtotal, shipping, total: subtotal + shipping, add, setQty, remove };
-  }, [items, add, setQty, remove]);
+    const shipping = lines.length && method === 'courier' ? SHIPPING_FEE : 0;
+    return { lines, count, subtotal, shipping, total: subtotal + shipping, add, setQty, remove, clear, method, setMethod };
+  }, [items, add, setQty, remove, clear, method, setMethod]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

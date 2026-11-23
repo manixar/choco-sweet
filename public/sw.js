@@ -5,7 +5,7 @@
      the page (postMessage) or by a push server (push event)
    Bump VERSION whenever this file changes so old caches are cleared.
    ───────────────────────────────────────────── */
-const VERSION = 'chocobar-v1';
+const VERSION = 'chocobar-v2';
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = `${VERSION}-runtime`;
 
