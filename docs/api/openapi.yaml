@@ -1,0 +1,1186 @@
+openapi: 3.0.3
+info:
+  title: Chocobar API
+  version: 1.0.0
+  description: |
+    قرارداد API فروشگاه چوکوبار — فرانت (React/PWA) و بک‌اند هر دو بر اساس همین فایل کار می‌کنند.
+
+    **قراردادهای کلی**
+    - همهٔ مبالغ به **تومان** و از نوع عدد صحیح هستند.
+    - زمان‌ها ISO 8601 با منطقهٔ زمانی (مثلاً `2026-11-24T10:24:00+03:30`).
+    - تاریخ تولد شمسی و به شکل `1378/06/21` است.
+    - شمارهٔ موبایل همیشه به شکل `09xxxxxxxxx` (ارقام انگلیسی) فرستاده و برگردانده می‌شود.
+    - پیام‌های خطا (`message`) فارسی و قابل نمایش مستقیم به کاربر هستند.
+    - قیمت و جمع سفارش **همیشه روی سرور** از روی دیتابیس محاسبه می‌شود؛ مبلغی که فرانت بفرستد پذیرفته نمی‌شود.
+    - احراز هویت: کوکی `httpOnly` به نام `chocobar_session` (پیشنهادی)، یا هدر `Authorization: Bearer <token>`.
+servers:
+  - url: https://api.chocobar.ir/v1
+    description: Production
+  - url: http://localhost:8000/v1
+    description: Local development
+tags:
+  - name: Auth
+    description: ورود با شمارهٔ موبایل و کد یک‌بارمصرف (OTP)
+  - name: Profile
+    description: مشخصات و نشانی‌های مشتری
+  - name: Catalog
+    description: محصولات و دسته‌ها (عمومی)
+  - name: Delivery
+    description: بازه‌های تحویل
+  - name: Orders
+    description: ثبت و پیگیری سفارش مشتری
+  - name: Payments
+    description: پرداخت از طریق درگاه
+  - name: Notifications
+    description: اعلان «از فر دراومد» (Web Push)
+  - name: Admin · Dashboard
+    description: گزارش‌های پنل مدیریت
+  - name: Admin · Orders
+    description: مدیریت سفارش‌ها
+  - name: Admin · Products
+    description: مدیریت محصولات
+  - name: Admin · Customers
+    description: مشتریان
+
+security: []
+
+paths:
+  # ───────────────────────── Auth ─────────────────────────
+  /auth/otp/request:
+    post:
+      tags: [Auth]
+      summary: ارسال کد تأیید به موبایل
+      description: |
+        کد ۵ رقمی می‌سازد، **هش‌شده** ذخیره می‌کند و با پیامک می‌فرستد.
+        محدودیت: برای هر شماره حداکثر ۱ درخواست در دقیقه و ۵ درخواست در ساعت؛ برای هر IP ۲۰ درخواست در ساعت.
+        برای پرشدن خودکار در اندروید، آخر پیامک: `@chocobar.ir #12345`
+      operationId: requestOtp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mobile]
+              properties:
+                mobile: { $ref: '#/components/schemas/Mobile' }
+      responses:
+        '200':
+          description: کد ارسال شد
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ttl]
+                properties:
+                  ttl: { type: integer, description: اعتبار کد به ثانیه, example: 120 }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/otp/verify:
+    post:
+      tags: [Auth]
+      summary: تأیید کد و ورود
+      description: |
+        در صورت درستی کد، نشست می‌سازد (کوکی `chocobar_session` را ست می‌کند) و توکن هم برمی‌گرداند.
+        اگر کاربر قبلاً ثبت‌نام کامل کرده باشد `profile` برگردانده می‌شود؛ وگرنه `profile` نیست و فرانت فرم مشخصات را نشان می‌دهد.
+        بعد از ۵ تلاش اشتباه، کد باطل می‌شود.
+      operationId: verifyOtp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mobile, code]
+              properties:
+                mobile: { $ref: '#/components/schemas/Mobile' }
+                code: { type: string, pattern: '^\d{5}$', example: '12345' }
+      responses:
+        '200':
+          description: ورود موفق
+          headers:
+            Set-Cookie:
+              schema: { type: string, example: 'chocobar_session=abc...; HttpOnly; Secure; SameSite=Lax; Path=/' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token]
+                properties:
+                  token: { type: string, example: eyJhbGciOi... }
+                  profile: { $ref: '#/components/schemas/Profile' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401':
+          description: کد اشتباه یا منقضی
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { code: otp_invalid, message: 'این کد درست نیست؛ یه بار دیگه نگاش کن' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: خروج از حساب
+      operationId: logout
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        '204': { description: خارج شد }
+
+  # ───────────────────────── Profile ─────────────────────────
+  /me:
+    get:
+      tags: [Profile]
+      summary: مشخصات کاربر واردشده
+      operationId: getMe
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        '200':
+          description: مشخصات
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [Profile]
+      summary: ثبت یا ویرایش مشخصات (فرم «خوش اومدی»)
+      operationId: updateMe
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProfileInput' }
+      responses:
+        '200':
+          description: ذخیره شد
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me/addresses:
+    get:
+      tags: [Profile]
+      summary: نشانی‌های ذخیره‌شده
+      operationId: listAddresses
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        '200':
+          description: فهرست نشانی‌ها
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Address' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Profile]
+      summary: افزودن نشانی
+      operationId: createAddress
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddressInput' }
+      responses:
+        '201':
+          description: ساخته شد
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Address' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me/addresses/{addressId}:
+    parameters:
+      - { name: addressId, in: path, required: true, schema: { type: integer } }
+    put:
+      tags: [Profile]
+      summary: ویرایش نشانی
+      operationId: updateAddress
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddressInput' }
+      responses:
+        '200':
+          description: ذخیره شد
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Address' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Profile]
+      summary: حذف نشانی
+      operationId: deleteAddress
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        '204': { description: حذف شد }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ───────────────────────── Catalog ─────────────────────────
+  /categories:
+    get:
+      tags: [Catalog]
+      summary: دسته‌ها با تعداد محصول
+      operationId: listCategories
+      responses:
+        '200':
+          description: دسته‌ها
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Category' }
+
+  /products:
+    get:
+      tags: [Catalog]
+      summary: فهرست محصولات (ویترین)
+      description: فقط محصولات فعال. صفحهٔ اول سایت `page_size=6` و صفحهٔ «همهٔ شیرینی‌ها» `page_size=12` می‌خواهد.
+      operationId: listProducts
+      parameters:
+        - { name: category, in: query, schema: { $ref: '#/components/schemas/CategoryId' } }
+        - { name: q, in: query, description: جستجو در نام و توضیح, schema: { type: string } }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [featured, newest, price_asc, price_desc], default: featured }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: صفحه‌ای از محصولات
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginated'
+                  - type: object
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/Product' }
+
+  /products/{slug}:
+    get:
+      tags: [Catalog]
+      summary: جزئیات یک محصول
+      operationId: getProduct
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string, example: chocolate-babka } }
+      responses:
+        '200':
+          description: محصول
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ───────────────────────── Delivery ─────────────────────────
+  /delivery/slots:
+    get:
+      tags: [Delivery]
+      summary: بازه‌های تحویل قابل انتخاب
+      description: امروز (اگر دست‌کم ۳ ساعت تا شروع بازه مانده) و سه روز بعد. بازه‌ای که ظرفیتش پر شده `available=false` است.
+      operationId: listDeliverySlots
+      parameters:
+        - name: method
+          in: query
+          schema: { $ref: '#/components/schemas/DeliveryMethod' }
+      responses:
+        '200':
+          description: بازه‌ها
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  shippingFee: { type: integer, example: 60000, description: هزینهٔ پیک (برای دریافت حضوری صفر) }
+                  slots:
+                    type: array
+                    items: { $ref: '#/components/schemas/DeliverySlot' }
+
+  # ───────────────────────── Orders ─────────────────────────
+  /orders:
+    post:
+      tags: [Orders]
+      summary: ثبت سفارش از روی جعبهٔ مشتری
+      description: |
+        سرور قیمت‌ها را از دیتابیس می‌خواند، موجودی و ظرفیت بازه را چک می‌کند و سفارش را با وضعیت `awaiting_payment` می‌سازد.
+        قدم بعد: `POST /orders/{number}/pay`.
+      operationId: createOrder
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OrderInput' }
+      responses:
+        '201':
+          description: سفارش ساخته شد
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409':
+          description: موجودی یا ظرفیت بازه کافی نیست
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { code: slot_full, message: 'این بازهٔ تحویل پر شد؛ لطفاً بازهٔ دیگری انتخاب کنید.' }
+    get:
+      tags: [Orders]
+      summary: سفارش‌های من
+      operationId: listMyOrders
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: سفارش‌ها (جدیدترین اول)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginated'
+                  - type: object
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/Order' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /orders/{number}:
+    parameters:
+      - { $ref: '#/components/parameters/OrderNumber' }
+    get:
+      tags: [Orders]
+      summary: جزئیات و پیگیری یک سفارش
+      description: صفحه‌های «سفارش ثبت شد» و «پیگیری سفارش» از همین می‌خوانند.
+      operationId: getMyOrder
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        '200':
+          description: سفارش
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /orders/{number}/cancel:
+    parameters:
+      - { $ref: '#/components/parameters/OrderNumber' }
+    post:
+      tags: [Orders]
+      summary: لغو سفارش توسط مشتری
+      description: فقط تا پیش از شروع پخت (`awaiting_payment` یا `paid`). اگر پرداخت شده باشد بازپرداخت ثبت می‌شود.
+      operationId: cancelMyOrder
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        '200':
+          description: لغو شد
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '409':
+          description: دیگر قابل لغو نیست
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  # ───────────────────────── Payments ─────────────────────────
+  /orders/{number}/pay:
+    parameters:
+      - { $ref: '#/components/parameters/OrderNumber' }
+    post:
+      tags: [Payments]
+      summary: شروع پرداخت و گرفتن آدرس درگاه
+      description: فرانت کاربر را به `redirectUrl` می‌فرستد. درگاه بعد از پرداخت به `/payments/callback/{gateway}` برمی‌گردد.
+      operationId: startPayment
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [method]
+              properties:
+                method: { $ref: '#/components/schemas/PaymentMethod' }
+      responses:
+        '200':
+          description: آمادهٔ انتقال به درگاه
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [redirectUrl, paymentId]
+                properties:
+                  paymentId: { type: integer, example: 5512 }
+                  redirectUrl: { type: string, format: uri, example: 'https://www.zarinpal.com/pg/StartPay/A000000000000000000000000000abcd' }
+        '409':
+          description: سفارش در وضعیت پرداخت نیست
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /payments/callback/{gateway}:
+    get:
+      tags: [Payments]
+      summary: برگشت از درگاه (فراخوانی توسط درگاه، نه فرانت)
+      description: |
+        سرور پرداخت را **با API درگاه verify می‌کند**، سفارش را `paid` می‌کند و کاربر را با 302 به
+        `https://chocobar.ir/order/confirmed?number=CH-9730` یا در صورت شکست به `https://chocobar.ir/checkout/review?payment=failed` می‌فرستد.
+      operationId: paymentCallback
+      parameters:
+        - name: gateway
+          in: path
+          required: true
+          schema: { type: string, enum: [zarinpal, snappay] }
+        - { name: Authority, in: query, description: پارامترهای خود درگاه, schema: { type: string } }
+        - { name: Status, in: query, schema: { type: string } }
+      responses:
+        '302': { description: هدایت به صفحهٔ نتیجه در سایت }
+
+  # ───────────────────────── Notifications ─────────────────────────
+  /push/subscriptions:
+    post:
+      tags: [Notifications]
+      summary: ثبت گوشی برای اعلان «از فر دراومد»
+      description: خروجی `pushManager.subscribe()` مرورگر. کلید عمومی VAPID در فرانت با `VITE_VAPID_PUBLIC_KEY` تنظیم می‌شود.
+      operationId: subscribePush
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PushSubscription' }
+      responses:
+        '201': { description: ثبت شد }
+    delete:
+      tags: [Notifications]
+      summary: لغو اعلان‌ها
+      operationId: unsubscribePush
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint]
+              properties:
+                endpoint: { type: string, format: uri }
+      responses:
+        '204': { description: لغو شد }
+
+  # ───────────────────────── Admin · Dashboard ─────────────────────────
+  /admin/dashboard/summary:
+    get:
+      tags: [Admin · Dashboard]
+      summary: کارت‌های شاخص (درآمد، سفارش، میانگین سبد، مشتری جدید)
+      description: مقایسه با دورهٔ هم‌طول قبلی. سفارش‌های لغوشده و پرداخت‌نشده حساب نمی‌شوند.
+      operationId: adminSummary
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+      responses:
+        '200':
+          description: شاخص‌ها
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DashboardSummary' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/dashboard/revenue:
+    get:
+      tags: [Admin · Dashboard]
+      summary: نمودار روند درآمد
+      operationId: adminRevenue
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+        - name: bucket
+          in: query
+          description: امروز → hour، ۷ و ۳۰ روز → day، ۹۰ روز → week
+          schema: { type: string, enum: [hour, day, week], default: day }
+      responses:
+        '200':
+          description: نقطه‌های نمودار، هم برای این دوره و هم دورهٔ قبل
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RevenuePoint' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/dashboard/top-products:
+    get:
+      tags: [Admin · Dashboard]
+      summary: پرفروش‌ترین شیرینی‌ها
+      operationId: adminTopProducts
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+        - { name: limit, in: query, schema: { type: integer, default: 5, maximum: 20 } }
+      responses:
+        '200':
+          description: فهرست
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TopProduct' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/bake-list:
+    get:
+      tags: [Admin · Dashboard]
+      summary: لیست پخت یک روز (تعداد هر شیرینی به تفکیک بازه)
+      operationId: adminBakeList
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string, format: date, example: '2026-11-25' } }
+      responses:
+        '200':
+          description: لیست پخت
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    slot: { $ref: '#/components/schemas/DeliverySlot' }
+                    orders: { type: integer, example: 46 }
+                    items:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          slug: { type: string, example: butter-croissant }
+                          name: { type: string, example: کروسان کره‌ای }
+                          qty: { type: integer, example: 38 }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  # ───────────────────────── Admin · Orders ─────────────────────────
+  /admin/orders:
+    get:
+      tags: [Admin · Orders]
+      summary: جدول تراکنش‌ها و سفارش‌ها
+      operationId: adminListOrders
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/OrderStatus' }
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+        - { name: q, in: query, description: شمارهٔ سفارش، نام یا موبایل مشتری, schema: { type: string } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: صفحه‌ای از سفارش‌ها + تعداد هر وضعیت برای تب‌ها
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginated'
+                  - type: object
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/AdminOrder' }
+                      statusCounts:
+                        type: object
+                        additionalProperties: { type: integer }
+                        example: { all: 128, paid: 31, baking: 46, out_for_delivery: 9, delivered: 38, cancelled: 4 }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/orders/{number}:
+    parameters:
+      - { $ref: '#/components/parameters/OrderNumber' }
+    get:
+      tags: [Admin · Orders]
+      summary: جزئیات سفارش
+      operationId: adminGetOrder
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        '200':
+          description: سفارش
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminOrder' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /admin/orders/{number}/status:
+    parameters:
+      - { $ref: '#/components/parameters/OrderNumber' }
+    patch:
+      tags: [Admin · Orders]
+      summary: تغییر وضعیت سفارش
+      description: |
+        ترتیب مجاز: `paid → baking → out_for_delivery → delivered` (برای دریافت حضوری: `baking → ready_for_pickup → delivered`).
+        `cancelled` از هر وضعیتی پیش از `out_for_delivery`. با هر تغییر به مشتری پیامک داده می‌شود.
+      operationId: adminUpdateOrderStatus
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { $ref: '#/components/schemas/OrderStatus' }
+                note: { type: string, description: یادداشت داخلی, example: پیک ساعت ۱۰:۱۵ تحویل گرفت }
+      responses:
+        '200':
+          description: به‌روز شد
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminOrder' }
+        '409':
+          description: تغییر وضعیت مجاز نیست
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  # ───────────────────────── Admin · Products ─────────────────────────
+  /admin/products:
+    get:
+      tags: [Admin · Products]
+      summary: همهٔ محصولات (فعال و غیرفعال)
+      operationId: adminListProducts
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: صفحه‌ای از محصولات
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginated'
+                  - type: object
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/AdminProduct' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Admin · Products]
+      summary: افزودن محصول
+      operationId: adminCreateProduct
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductInput' }
+      responses:
+        '201':
+          description: ساخته شد
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminProduct' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409':
+          description: slug تکراری
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /admin/products/{slug}:
+    parameters:
+      - { name: slug, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Admin · Products]
+      summary: ویرایش محصول
+      operationId: adminUpdateProduct
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductInput' }
+      responses:
+        '200':
+          description: ذخیره شد
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminProduct' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Admin · Products]
+      summary: حذف محصول
+      description: محصولی که سفارش دارد حذف نمی‌شود؛ به‌جایش `active=false` شود (409).
+      operationId: adminDeleteProduct
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      responses:
+        '204': { description: حذف شد }
+        '409':
+          description: محصول سفارش دارد
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /admin/uploads:
+    post:
+      tags: [Admin · Products]
+      summary: آپلود عکس محصول
+      operationId: adminUpload
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: 'PNG یا WebP با پس‌زمینهٔ شفاف، حداکثر ۵ مگابایت' }
+                kind: { type: string, enum: [floating, portrait, thumb] }
+      responses:
+        '201':
+          description: آپلود شد
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url: { type: string, format: uri, example: 'https://cdn.chocobar.ir/products/floating-babka.webp' }
+
+  # ───────────────────────── Admin · Customers ─────────────────────────
+  /admin/customers:
+    get:
+      tags: [Admin · Customers]
+      summary: مشتریان
+      operationId: adminListCustomers
+      security: [{ cookieAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { name: q, in: query, description: نام یا موبایل, schema: { type: string } }
+        - { name: birthday_month, in: query, description: 'ماه تولد شمسی (۱ تا ۱۲) برای هدیهٔ تولد', schema: { type: integer, minimum: 1, maximum: 12 } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: صفحه‌ای از مشتریان
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginated'
+                  - type: object
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/Customer' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: chocobar_session
+      description: نشست httpOnly که `/auth/otp/verify` ست می‌کند (پیشنهادی برای وب)
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: توکن برگشتی از `/auth/otp/verify` (برای اپ و تست در Swagger)
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: page_size
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 12 }
+    OrderNumber:
+      name: number
+      in: path
+      required: true
+      schema: { type: string, pattern: '^CH-\d{4,}$', example: CH-9730 }
+    From:
+      name: from
+      in: query
+      required: true
+      schema: { type: string, format: date, example: '2026-10-26' }
+    To:
+      name: to
+      in: query
+      required: true
+      description: شامل خود روز
+      schema: { type: string, format: date, example: '2026-11-24' }
+
+  responses:
+    ValidationError:
+      description: ورودی نامعتبر
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            code: validation_error
+            message: چند مورد نیاز به اصلاح دارد.
+            fields: { mobile: 'شماره موبایل ۱۱ رقمی که با ۰۹ شروع بشه' }
+    Unauthorized:
+      description: وارد نشده یا نشست منقضی
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: unauthorized, message: لطفاً دوباره وارد شوید. }
+    Forbidden:
+      description: فقط مدیر
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: forbidden, message: دسترسی به این بخش ندارید. }
+    NotFound:
+      description: پیدا نشد
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: not_found, message: پیدا نشد. }
+    TooManyRequests:
+      description: درخواست زیاد
+      headers:
+        Retry-After:
+          schema: { type: integer, description: ثانیه تا تلاش بعدی }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: rate_limited, message: 'زیادی تلاش کردی؛ چند دقیقه دیگه دوباره امتحان کن.' }
+
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, example: otp_invalid }
+        message: { type: string, description: متن فارسی برای نمایش به کاربر }
+        fields:
+          type: object
+          additionalProperties: { type: string }
+          description: خطای هر فیلد فرم
+
+    Paginated:
+      type: object
+      required: [page, pageSize, total]
+      properties:
+        page: { type: integer, example: 1 }
+        pageSize: { type: integer, example: 12 }
+        total: { type: integer, example: 16 }
+
+    Mobile:
+      type: string
+      pattern: '^09\d{9}$'
+      example: '09123456789'
+
+    Profile:
+      type: object
+      required: [mobile, firstName, lastName, birthDate]
+      properties:
+        mobile: { $ref: '#/components/schemas/Mobile' }
+        firstName: { type: string, example: مبینا }
+        lastName: { type: string, example: علیان }
+        birthDate: { type: string, pattern: '^1[34]\d{2}/\d{2}/\d{2}$', example: 1378/06/21 }
+        isAdmin: { type: boolean, default: false }
+
+    ProfileInput:
+      type: object
+      required: [firstName, lastName, birthDate]
+      properties:
+        firstName: { type: string, minLength: 2, maxLength: 40, example: مبینا }
+        lastName: { type: string, minLength: 2, maxLength: 60, example: علیان }
+        birthDate: { type: string, pattern: '^1[34]\d{2}/\d{2}/\d{2}$', example: 1378/06/21 }
+
+    AddressInput:
+      type: object
+      required: [recipient, mobile, city, line]
+      properties:
+        title: { type: string, example: خانه }
+        recipient: { type: string, example: مبینا علیان }
+        mobile: { $ref: '#/components/schemas/Mobile' }
+        city: { type: string, example: تهران }
+        line: { type: string, minLength: 10, example: 'نارمک، خیابان گلستان، کوچه یوسفی، پلاک ۱۸، زنگ ۱' }
+        postalCode: { type: string, pattern: '^\d{10}$', example: '1689884515' }
+
+    Address:
+      allOf:
+        - type: object
+          required: [id]
+          properties:
+            id: { type: integer, example: 12 }
+        - $ref: '#/components/schemas/AddressInput'
+
+    CategoryId:
+      type: string
+      enum: [classic, chocolate, fruit]
+
+    Category:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/CategoryId' }
+        label: { type: string, example: شکلاتی }
+        count: { type: integer, example: 4 }
+
+    ProductImages:
+      type: object
+      required: [portrait]
+      properties:
+        portrait: { type: string, format: uri }
+        floating: { type: string, format: uri }
+        thumb: { type: string, format: uri }
+
+    Product:
+      type: object
+      required: [slug, index, name, price, category, images]
+      properties:
+        slug: { type: string, example: chocolate-babka }
+        index: { type: integer, description: ترتیب نمایش, example: 15 }
+        name: { type: string, example: نان بابکا شکلاتی }
+        titleLines:
+          type: array
+          items: { type: string }
+          example: [نان بابکا, شکلاتی]
+        price: { type: integer, example: 185000 }
+        weightGrams: { type: integer, example: 450 }
+        category: { $ref: '#/components/schemas/CategoryId' }
+        categoryLabel: { type: string, example: 'کالکشن شکلاتی • بابکای دست‌باف' }
+        description: { type: string }
+        specs:
+          type: object
+          properties:
+            weight: { type: string, example: ۴۵۰ گرم }
+            serveTemp: { type: string, example: ۳۵ درجه }
+            proof: { type: string, example: ۱۲ ساعت }
+        ingredients:
+          type: object
+          properties:
+            top: { type: string, example: کرامبل کره‌ای ترد }
+            bottom: { type: string, example: رگه‌های شکلات تلخ }
+        allergens: { type: string, example: 'حاوی گلوتن، تخم‌مرغ، لبنیات و شکلات' }
+        badge: { type: string, nullable: true, example: امضای چوکوبار }
+        images: { $ref: '#/components/schemas/ProductImages' }
+        inStock: { type: boolean, example: true }
+
+    ProductInput:
+      type: object
+      required: [slug, name, price, category, images]
+      properties:
+        slug: { type: string, pattern: '^[a-z0-9-]+$' }
+        index: { type: integer }
+        name: { type: string }
+        titleLines: { type: array, items: { type: string }, maxItems: 2 }
+        price: { type: integer, minimum: 0 }
+        weightGrams: { type: integer, minimum: 0 }
+        category: { $ref: '#/components/schemas/CategoryId' }
+        categoryLabel: { type: string }
+        description: { type: string }
+        specs: { $ref: '#/components/schemas/Product/properties/specs' }
+        ingredients: { $ref: '#/components/schemas/Product/properties/ingredients' }
+        allergens: { type: string }
+        badge: { type: string, nullable: true }
+        images: { $ref: '#/components/schemas/ProductImages' }
+        dailyCapacity: { type: integer, nullable: true, description: حداکثر تعداد پخت در روز }
+        active: { type: boolean, default: true }
+
+    AdminProduct:
+      allOf:
+        - $ref: '#/components/schemas/Product'
+        - type: object
+          properties:
+            active: { type: boolean }
+            dailyCapacity: { type: integer, nullable: true }
+            soldLast30Days: { type: integer, example: 212 }
+
+    DeliveryMethod:
+      type: string
+      enum: [courier, pickup]
+
+    DeliverySlot:
+      type: object
+      required: [id, start, end, label]
+      properties:
+        id: { type: string, example: '2026-11-25T10' }
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+        label: { type: string, example: 'فردا، ۵ آذر • ساعت ۱۰ تا ۱۲' }
+        available: { type: boolean, example: true }
+
+    OrderInput:
+      type: object
+      required: [items, delivery]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [slug, qty]
+            properties:
+              slug: { type: string, example: chocolate-sprinkle-donut }
+              qty: { type: integer, minimum: 1, maximum: 50, example: 2 }
+        delivery:
+          type: object
+          required: [method, slotId, recipient, mobile]
+          properties:
+            method: { $ref: '#/components/schemas/DeliveryMethod' }
+            slotId: { type: string, example: '2026-11-25T10' }
+            recipient: { type: string, example: مبینا علیان }
+            mobile: { $ref: '#/components/schemas/Mobile' }
+            addressId: { type: integer, description: 'یکی از addressId یا address (برای پیک الزامی)' }
+            address: { $ref: '#/components/schemas/AddressInput' }
+            note: { type: string, maxLength: 300, example: پیش از رسیدن تماس بگیرید }
+
+    OrderStatus:
+      type: string
+      description: |
+        `awaiting_payment` در انتظار پرداخت • `paid` پرداخت‌شده • `baking` در حال پخت •
+        `ready_for_pickup` آمادهٔ تحویل حضوری • `out_for_delivery` ارسال‌شده • `delivered` تحویل‌شده • `cancelled` لغوشده
+      enum: [awaiting_payment, paid, baking, ready_for_pickup, out_for_delivery, delivered, cancelled]
+
+    PaymentMethod:
+      type: string
+      enum: [online, snappay, wallet]
+
+    OrderItem:
+      type: object
+      properties:
+        slug: { type: string }
+        name: { type: string, example: دونات شکلاتی رنگین‌کمانی }
+        image: { type: string, format: uri }
+        unitPrice: { type: integer, description: قیمت لحظهٔ خرید, example: 110000 }
+        qty: { type: integer, example: 2 }
+        lineTotal: { type: integer, example: 220000 }
+
+    OrderEvent:
+      type: object
+      properties:
+        status: { $ref: '#/components/schemas/OrderStatus' }
+        at: { type: string, format: date-time }
+
+    Order:
+      type: object
+      required: [number, status, items, subtotal, shippingFee, total, createdAt]
+      properties:
+        number: { type: string, example: CH-9730 }
+        status: { $ref: '#/components/schemas/OrderStatus' }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/OrderItem' }
+        itemCount: { type: integer, example: 4 }
+        subtotal: { type: integer, example: 930000 }
+        shippingFee: { type: integer, example: 60000 }
+        total: { type: integer, example: 990000 }
+        paymentMethod: { $ref: '#/components/schemas/PaymentMethod' }
+        paidAt: { type: string, format: date-time, nullable: true }
+        delivery:
+          type: object
+          properties:
+            method: { $ref: '#/components/schemas/DeliveryMethod' }
+            slot: { $ref: '#/components/schemas/DeliverySlot' }
+            recipient: { type: string }
+            mobile: { $ref: '#/components/schemas/Mobile' }
+            address: { $ref: '#/components/schemas/AddressInput' }
+            note: { type: string }
+        timeline:
+          type: array
+          description: برای صفحهٔ پیگیری
+          items: { $ref: '#/components/schemas/OrderEvent' }
+        createdAt: { type: string, format: date-time }
+
+    AdminOrder:
+      allOf:
+        - $ref: '#/components/schemas/Order'
+        - type: object
+          properties:
+            customer:
+              type: object
+              properties:
+                id: { type: integer }
+                name: { type: string, example: مبینا علیان }
+                mobile: { $ref: '#/components/schemas/Mobile' }
+            payment:
+              type: object
+              properties:
+                gateway: { type: string, enum: [zarinpal, snappay, wallet] }
+                refId: { type: string, description: کد پیگیری درگاه, example: '201812345678' }
+                status: { type: string, enum: [pending, verified, failed, refunded] }
+            internalNotes: { type: array, items: { type: string } }
+
+    Customer:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string, example: سارا محمدی }
+        mobile: { $ref: '#/components/schemas/Mobile' }
+        birthDate: { type: string, example: 1372/09/14 }
+        ordersCount: { type: integer, example: 7 }
+        totalSpent: { type: integer, example: 3240000 }
+        lastOrderAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+
+    DashboardMetric:
+      type: object
+      required: [value, previous]
+      properties:
+        value: { type: number, example: 48240000 }
+        previous: { type: number, example: 41100000 }
+        changePercent: { type: number, example: 17.4 }
+
+    DashboardSummary:
+      type: object
+      properties:
+        revenue: { $ref: '#/components/schemas/DashboardMetric' }
+        orders: { $ref: '#/components/schemas/DashboardMetric' }
+        averageBasket: { $ref: '#/components/schemas/DashboardMetric' }
+        newCustomers: { $ref: '#/components/schemas/DashboardMetric' }
+
+    RevenuePoint:
+      type: object
+      properties:
+        bucketStart: { type: string, format: date-time }
+        label: { type: string, example: '۱۲ آبان' }
+        revenue: { type: integer, example: 1620000 }
+        previousRevenue: { type: integer, example: 1410000 }
+        orders: { type: integer, example: 4 }
+
+    TopProduct:
+      type: object
+      properties:
+        slug: { type: string }
+        name: { type: string, example: کروسان کره‌ای }
+        qty: { type: integer, example: 212 }
+        revenue: { type: integer, example: 31800000 }
+        share: { type: number, description: سهم از درآمد (۰ تا ۱), example: 0.18 }
+
+    PushSubscription:
+      type: object
+      required: [endpoint, keys]
+      properties:
+        endpoint: { type: string, format: uri }
+        keys:
+          type: object
+          required: [p256dh, auth]
+          properties:
+            p256dh: { type: string }
+            auth: { type: string }

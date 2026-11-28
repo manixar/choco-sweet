@@ -3,7 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { PageShell } from '../../components/layout/PageShell';
 import { Icon } from '../../components/ui/Icon';
 import { Action, ui } from '../../components/ui/ui';
-import { getProduct, products } from '../../data/products';
+import { getProduct, products, type ProductStory } from '../../data/products';
 import { useCart } from '../../state/cart';
 import { asset, faIndex, toman } from '../../lib/format';
 import s from './Product.module.css';
@@ -25,7 +25,13 @@ function useStageScale() {
 
 export default function Product() {
   const { slug = '' } = useParams();
-  const product = getProduct(slug);
+  const baseSlug = slug.split('~')[0];
+  const product = getProduct(baseSlug);
+  const [variantId, setVariantId] = useState<string | undefined>(() => slug.split('~')[1]);
+  const variant =
+    product?.variants?.find((v) => v.id === variantId) ??
+    product?.variants?.find((v) => v.id === product.defaultVariant) ??
+    product?.variants?.[0];
   const { add } = useCart();
   const [showLayers, setShowLayers] = useState(true);
   const { ref, scale } = useStageScale();
@@ -65,9 +71,33 @@ export default function Product() {
               <span>{product.titleLines[1]}</span>
             </h1>
             <p className={s.description}>{product.description}</p>
+            {product.variants && (
+              <div className={s.sizes} role="radiogroup" aria-label="انتخاب اندازه">
+                {product.variants.map((v) => {
+                  const on = v.id === variant?.id;
+                  return (
+                    <button
+                      key={v.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      className={`${s.size} ${on ? s.sizeActive : ''}`}
+                      onClick={() => setVariantId(v.id)}
+                    >
+                      <img src={asset(v.thumb ?? product.images.thumb ?? product.images.portrait)} alt="" className={s.sizeThumb} />
+                      <span className={s.sizeText}>
+                        <b>{v.label}</b>
+                        <small>{v.detail}</small>
+                      </span>
+                      <span className={s.sizePrice}>{toman(v.price)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <div className={s.purchase}>
-              <Action icon="icons/plus-18-dark.svg" block onClick={() => add(product.slug)}>
-                افزودن به جعبه • {toman(product.price)}
+              <Action icon="icons/plus-18-dark.svg" block onClick={() => add(variant ? `${product.slug}~${variant.id}` : product.slug)}>
+                افزودن به جعبه • {toman(variant?.price ?? product.price)}
               </Action>
               <Action
                 icon="icons/layers.svg"
@@ -143,7 +173,36 @@ export default function Product() {
           </nav>
         </div>
       </div>
+      {product.story && (
+        <ProductStory story={product.story} image={product.images.portrait} name={product.name} />
+      )}
     </PageShell>
+  );
+}
+
+function ProductStory({ story, image, name }: { story: ProductStory; image: string; name: string }) {
+  return (
+    <section className={s.tale} aria-labelledby="product-story-title">
+      <div className={s.taleArt} aria-hidden>
+        <img src={asset(image)} alt="" loading="lazy" />
+      </div>
+      <div className={s.taleText}>
+        <p className={s.taleKicker}>
+          <span className={s.accent} aria-hidden />
+          {story.kicker}
+        </p>
+        <h2 id="product-story-title" className={s.taleTitle}>
+          {story.title}
+        </h2>
+        {story.paragraphs.map((p, i) => (
+          <p key={i} className={`${s.taleParagraph} ${i === 0 ? s.taleLead : ''}`}>
+            {p}
+          </p>
+        ))}
+        {story.signature && <p className={s.taleSignature}>{story.signature}</p>}
+        <span className={s.srOnly}>{name}</span>
+      </div>
+    </section>
   );
 }
 

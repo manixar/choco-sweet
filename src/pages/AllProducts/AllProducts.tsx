@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { PageShell } from '../../components/layout/PageShell';
 import { products, type Product } from '../../data/products';
 import { faNumber } from '../../lib/format';
-import { FILTERS, ProductCard, type Filter } from '../Collection/Collection';
+import { FILTERS, ProductCard, matchesFilter, type Filter } from '../Collection/Collection';
 import c from '../Collection/Collection.module.css';
 import s from './AllProducts.module.css';
 
@@ -38,7 +38,7 @@ export default function AllProducts() {
 
   const list = useMemo(() => {
     const q = norm(query);
-    let r: Product[] = filter === 'all' ? products : products.filter((p) => p.category === filter);
+    let r: Product[] = products.filter((p) => matchesFilter(p, filter));
     if (q) r = r.filter((p) => norm(`${p.name} ${p.description} ${p.categoryLabel}`).includes(q));
     const sorted = [...r];
     if (sort === 'newest') sorted.sort((a, b) => b.index - a.index);
@@ -55,7 +55,7 @@ export default function AllProducts() {
     setParams(f === 'all' ? {} : { cat: f }, { replace: true });
   };
 
-  const count = (f: Filter) => (f === 'all' ? products.length : products.filter((p) => p.category === f).length);
+  const count = (f: Filter) => products.filter((p) => matchesFilter(p, f)).length;
 
   return (
     <PageShell>

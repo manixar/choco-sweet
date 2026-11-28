@@ -468,3 +468,185 @@ a.choiceActive:hover {
     background: radial-gradient(circle at 50% 40%, #fff8ee, #f3d9d0 72%);
   }
 }
+
+/* the hero keeps its own height when the story section follows it */
+.viewport {
+  flex: 1 0 auto;
+}
+
+/* ---------- Sizes (whole / slice) ---------- */
+.sizes {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.size {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 2px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  border: 1.5px solid var(--color-border);
+  background: var(--color-panel);
+  color: var(--color-text);
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+.size:hover {
+  transform: translateY(-1px);
+}
+.sizeActive {
+  border-color: var(--color-accent);
+  background: var(--color-accent-tint, #fbe9ea);
+  box-shadow: 0 10px 20px -14px rgba(163, 36, 59, 0.9);
+}
+.sizeActive::after {
+  content: '✓';
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.sizeThumb {
+  grid-row: 1 / 3;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+.sizeText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.5;
+}
+.sizeText b {
+  font-size: 14px;
+  font-weight: 800;
+}
+.sizeText small {
+  font-size: 10.5px;
+  color: var(--color-muted);
+}
+.sizePrice {
+  grid-column: 2;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--color-accent);
+}
+
+/* ---------- Product story ---------- */
+.tale {
+  position: relative;
+  margin: 56px auto 120px;
+  max-width: 1120px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: 56px;
+  padding: 48px 56px;
+  border-radius: 36px;
+  background:
+    radial-gradient(120% 90% at 0% 100%, rgba(163, 36, 59, 0.08), transparent 60%),
+    var(--color-panel);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 30px 60px -40px rgba(59, 31, 26, 0.45);
+  overflow: hidden;
+}
+.tale::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 10px;
+  background: repeating-linear-gradient(90deg, var(--color-accent) 0 28px, #fcefdc 28px 56px);
+  opacity: 0.9;
+}
+.taleArt {
+  order: 2;
+  display: grid;
+  place-items: center;
+}
+.taleArt img {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 26px 30px rgba(59, 31, 26, 0.25));
+  transform: rotate(-4deg);
+}
+.taleText {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.taleKicker {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-accent);
+}
+.taleTitle {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+.taleParagraph {
+  font-size: 15px;
+  line-height: 2.1;
+  color: var(--color-muted);
+  text-align: justify;
+}
+.taleLead {
+  font-size: 16px;
+  color: var(--color-text);
+}
+.taleSignature {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-accent);
+  font-style: italic;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+@media (max-width: 900px) {
+  .tale {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    margin: 8px 0 120px;
+    padding: 34px 20px 28px;
+    border-radius: 28px;
+  }
+  .taleArt {
+    order: 0;
+  }
+  .taleArt img {
+    width: 86%;
+  }
+  .taleTitle {
+    font-size: 26px;
+  }
+  .taleParagraph {
+    font-size: 14.5px;
+    text-align: right;
+  }
+}

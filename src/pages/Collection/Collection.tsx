@@ -8,7 +8,7 @@ import { asset, faIndex, faNumber, toman } from '../../lib/format';
 import { MoreShelf } from '../../components/ui/MoreShelf';
 import s from './Collection.module.css';
 
-export type Filter = 'all' | Category;
+export type Filter = 'all' | Category | 'cafe';
 
 /** How many pastries the home page shows before the "see all" shelf. */
 const HOME_LIMIT = 6;
@@ -21,11 +21,16 @@ export const FILTERS: { id: Filter; label: string }[] = [
   { id: 'classic', label: 'کلاسیک' },
   { id: 'chocolate', label: 'شکلاتی' },
   { id: 'fruit', label: 'میوه‌ای' },
+  { id: 'cafe', label: 'سفارش کافه' },
 ];
+
+/** Does this product belong under the chosen filter chip? */
+export const matchesFilter = (p: Product, f: Filter) =>
+  f === 'all' ? true : f === 'cafe' ? Boolean(p.forCafe) : p.category === f;
 
 export default function Collection() {
   const [filter, setFilter] = useState<Filter>('all');
-  const visible = filter === 'all' ? products : products.filter((p) => p.category === filter);
+  const visible = products.filter((p) => matchesFilter(p, filter));
 
   return (
     <PageShell>
@@ -139,7 +144,7 @@ export function ProductCard({ product }: { product: Product }) {
           )}
         </h2>
         <div className={s.purchase}>
-          <span className={s.price}>{toman(product.price)}</span>
+          <span className={s.price}>{product.variants ? 'از ' : ''}{toman(product.price)}</span>
           <button className={s.add} onClick={() => add(product.slug)}>
             افزودن به جعبه
             <Icon src="icons/plus-14-dark.svg" size={14} />

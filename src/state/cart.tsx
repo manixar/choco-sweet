@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { getProduct, SHIPPING_FEE, type Product } from '../data/products';
+import { cartSlug, getProduct, SHIPPING_FEE, type Product } from '../data/products';
 import type { DeliveryMethod } from './checkout';
 
 export interface CartLine {
@@ -63,11 +63,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [items]);
 
   const add = useCallback((slug: string) => {
+    const key = cartSlug(slug);
     setItems((prev) => {
-      const found = prev.find((i) => i.slug === slug);
+      const found = prev.find((i) => i.slug === key);
       return found
-        ? prev.map((i) => (i.slug === slug ? { ...i, qty: i.qty + 1 } : i))
-        : [...prev, { slug, qty: 1 }];
+        ? prev.map((i) => (i.slug === key ? { ...i, qty: i.qty + 1 } : i))
+        : [...prev, { slug: key, qty: 1 }];
     });
   }, []);
 

@@ -43,7 +43,7 @@ export function MoreShelf({ shown, rest, filter }: Props) {
               tabIndex={-1}
             >
               <img src={asset(p.images.thumb ?? p.images.portrait)} alt="" loading="lazy" />
-              <span className={s.tag}>{toman(p.price)}</span>
+              <span className={s.tag}>{p.variants ? 'از ' : ''}{toman(p.price)}</span>
             </Link>
           ))}
         </div>

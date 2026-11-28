@@ -1,5 +1,21 @@
 export type Category = 'fruit' | 'chocolate' | 'classic';
 
+export interface ProductVariant {
+  id: string;
+  label: string;
+  detail: string;
+  price: number;
+  weightGrams: number;
+  thumb?: string;
+}
+
+export interface ProductStory {
+  kicker: string;
+  title: string;
+  paragraphs: string[];
+  signature?: string;
+}
+
 export interface Product {
   slug: string;
   index: number;
@@ -23,11 +39,19 @@ export interface Product {
   ambient?: string;
   /** Only products with a product page in the Figma file get one. */
   hasPage: boolean;
+  /** Shown under the «سفارش کافه» filter. */
+  forCafe?: boolean;
+  /** Sizes sold separately (e.g. a whole round and a slice). `price` is the cheapest one. */
+  variants?: ProductVariant[];
+  defaultVariant?: string;
+  /** Long story shown under the product page. */
+  story?: ProductStory;
 }
 
 export const products: Product[] = [
   {
     slug: 'butter-croissant',
+    forCafe: true,
     index: 1,
     name: 'کروسان کره‌ای',
     titleLines: ['کروسان', 'کره‌ای'],
@@ -49,6 +73,7 @@ export const products: Product[] = [
   },
   {
     slug: 'apple-cinnamon-strudel',
+    forCafe: true,
     index: 2,
     name: 'اشترودل سیب و دارچین',
     titleLines: ['اشترودل', 'سیب و دارچین'],
@@ -68,6 +93,7 @@ export const products: Product[] = [
   },
   {
     slug: 'pain-au-chocolat',
+    forCafe: true,
     index: 3,
     name: 'پن شکلات',
     titleLines: ['پن', 'شکلات'],
@@ -87,6 +113,7 @@ export const products: Product[] = [
   },
   {
     slug: 'pistachio-new-york-roll',
+    forCafe: true,
     index: 4,
     name: 'نیویورک رول پسته',
     titleLines: ['نیویورک رول', 'پسته'],
@@ -109,6 +136,7 @@ export const products: Product[] = [
   },
   {
     slug: 'strawberry-danish',
+    forCafe: true,
     index: 5,
     name: 'دانمارکی توت‌فرنگی',
     titleLines: ['دانمارکی', 'توت‌فرنگی'],
@@ -129,6 +157,7 @@ export const products: Product[] = [
   },
   {
     slug: 'caramel-cinnamon-roll',
+    forCafe: true,
     index: 6,
     name: 'رول دارچین کاراملی',
     titleLines: ['رول دارچین', 'کاراملی'],
@@ -171,7 +200,7 @@ export const products: Product[] = [
     slug: 'ramadan-pide',
     index: 8,
     name: 'نان پیده',
-    titleLines: ['نان پیده', 'رمضان'],
+    titleLines: ['نان پیده', 'ترکی'],
     price: 150_000,
     weightGrams: 250,
     category: 'classic',
@@ -253,6 +282,7 @@ export const products: Product[] = [
   },
   {
     slug: 'chocolate-sprinkle-donut',
+    forCafe: true,
     index: 12,
     name: 'دونات شکلاتی رنگین‌کمانی',
     titleLines: ['دونات شکلاتی', 'رنگین‌کمانی'],
@@ -316,6 +346,7 @@ export const products: Product[] = [
   },
   {
     slug: 'chocolate-babka',
+    forCafe: true,
     index: 15,
     name: 'نان بابکا شکلاتی',
     titleLines: ['نان بابکا', 'شکلاتی'],
@@ -356,8 +387,112 @@ export const products: Product[] = [
     },
     hasPage: true,
   },
+  {
+    slug: 'focaccia',
+    forCafe: true,
+    index: 17,
+    name: 'نان فوکاچیا',
+    titleLines: ['نان', 'فوکاچیا'],
+    price: 75_000,
+    weightGrams: 180,
+    category: 'classic',
+    categoryLabel: 'کالکشن نان‌های دست‌ساز • ایتالیایی',
+    description:
+      'نان ایتالیایی پف‌دار و پرحفره با روغن زیتون، گوجه‌گیلاسی برشته، رزماری تازه و نمک دریا؛ رویه‌ای طلایی و ترد، مغزی نرم و ابری.',
+    specs: { weight: 'دایرهٔ ۳۰ سانتی', serveTemp: '۴۵ درجه', proof: '۲۴ ساعت' },
+    ingredients: { top: 'گوجه‌گیلاسی و رزماری تازه', bottom: 'خمیر پرآب با روغن زیتون' },
+    allergens: 'حاوی گلوتن',
+    badge: 'تازه از دل ایتالیا',
+    images: {
+      portrait: 'products/portrait-focaccia.png',
+      floating: 'products/floating-focaccia.png',
+      cart: 'products/thumb-focaccia.png',
+      thumb: 'products/thumb-focaccia.png',
+    },
+    variants: [
+      { id: 'whole', label: 'دایرهٔ کامل', detail: '۳۰ سانتی • برای جمع', price: 250_000, weightGrams: 750 },
+      { id: 'slice', label: 'یک اسلایس', detail: 'برشی گرم • برای خودت', price: 75_000, weightGrams: 180, thumb: 'products/thumb-focaccia-slice.png' },
+    ],
+    defaultVariant: 'slice',
+    story: {
+      kicker: 'داستان فوکاچیا',
+      title: 'نانی که از کنار آتش آمد',
+      paragraphs: [
+        'اسمش از لاتین می‌آید: «پانیس فوکاچیوس»، یعنی نانی که روی «فوکوس» پخته می‌شد؛ همان اجاق و آتشی که دل هر خانهٔ رومی بود. پیش از آنکه تنور به همهٔ خانه‌ها برسد، خمیر را روی سنگ داغِ کنار آتش پهن می‌کردند و بوی نان، خانه را گرم می‌کرد.',
+        'قرن‌ها بعد، در بندرهای لیگوریا، نانواهای جنوا یاد گرفتند خمیر را با سرانگشت گود کنند تا هر چاله برکه‌ای کوچک از روغن زیتون و نمک دریا شود. هنوز هم در کوچه‌های جنوا خیلی‌ها صبحشان را با تکه‌ای فوکاچیای گرم و یک فنجان کاپوچینو شروع می‌کنند.',
+        'پایین‌تر، در جنوب و در آفتاب پولیا، مادربزرگ‌ها گوجه‌گیلاسی‌های رسیده را در همین چاله‌ها فرو می‌کنند و رزماری تازه رویش می‌پاشند. فوکاچیای چوکوبار از همین سفره الهام گرفته: خمیری که آرام و با حوصله ور می‌آید، مغزی پرحفره و ابری، و رویه‌ای طلایی که زیر دندان صدا می‌دهد.',
+        'یک دایرهٔ کامل را برای سفرهٔ جمع ببرید، یا یک اسلایس گرم را برای خودتان. فوکاچیا از همان اول نانی بود برای تقسیم کردن.',
+      ],
+      signature: 'از جنوا تا پولیا • از پولیا تا چوکوبار',
+    },
+    hasPage: true,
+  },
+  {
+    slug: 'san-sebastian-cheesecake',
+    index: 18,
+    name: 'چیزکیک سن‌سباستین',
+    titleLines: ['چیزکیک', 'سن‌سباستین'],
+    price: 70_000,
+    weightGrams: 150,
+    category: 'classic',
+    forCafe: true,
+    categoryLabel: 'کالکشن کافه • باسکی',
+    description:
+      'چیزکیک باسکی با رویهٔ کاراملیِ عمداً سوخته و مغزی خامه‌ای و لطیف؛ بدون کف بیسکویتی، پخته در حرارت بالا تا لبه‌ها تیره و وسطش نرم و لرزان بماند.',
+    specs: { weight: 'کیک کامل گرد', serveTemp: 'دمای اتاق', proof: 'بدون تخمیر' },
+    ingredients: { top: 'رویهٔ کاراملی سوخته', bottom: 'مغز خامه‌ای و لرزان' },
+    allergens: 'حاوی لبنیات، تخم‌مرغ و گلوتن',
+    badge: 'محبوب کافه‌ها',
+    images: {
+      portrait: 'products/portrait-san-sebastian.png',
+      floating: 'products/floating-san-sebastian.png',
+      cart: 'products/thumb-san-sebastian.png',
+      thumb: 'products/thumb-san-sebastian.png',
+    },
+    variants: [
+      { id: 'whole', label: 'گردی کامل', detail: 'برای کافه و جمع', price: 1_200_000, weightGrams: 1600 },
+      { id: 'slice', label: 'یک اسلایس', detail: 'برشی خامه‌ای • کنار قهوه', price: 70_000, weightGrams: 150, thumb: 'products/thumb-san-sebastian-slice.png' },
+    ],
+    defaultVariant: 'slice',
+    story: {
+      kicker: 'داستان سن‌سباستین',
+      title: 'کیکی که قرار بود بسوزد',
+      paragraphs: [
+        'سن‌سباستین شهری ساحلی در سرزمین باسک اسپانیاست؛ شهری که کوچه‌های قدیمی‌اش پر از بارهای کوچک و بشقاب‌های رنگارنگ پینچوس است. اوایل دههٔ ۱۹۹۰، سانتیاگو ریورا در بار کوچکش «لا وینیا» دنبال چیزکیکی بود که شبیه هیچ چیزکیک دیگری نباشد.',
+        'به‌جای حرارت ملایم و حمام آب، کیک را در فری بسیار داغ گذاشت و اجازه داد رویه‌اش تا مرز سوختن برود. نتیجه همان شد که امروز دنیا می‌شناسد: رویه‌ای تیره و کاراملی با تلخی دلنشین، لبه‌هایی ناصاف که از کاغذ روغنی بیرون زده‌اند، و مغزی که هنوز خامه‌ای و لرزان است.',
+        'کیکی که در نگاه اول «ناقص» به نظر می‌رسید، کم‌کم از پیشخوان یک بار کوچک به منوی کافه‌های سراسر دنیا رسید. چیزکیک چوکوبار هم به همان روش پخته می‌شود: بدون کف بیسکویتی، با پنیر خامه‌ای، تخم‌مرغ و خامه، در حرارت بالا.',
+        'یک برش را کنار قهوه‌تان بگذارید، یا کیک کامل را برای کافه یا مهمانی‌تان سفارش دهید.',
+      ],
+      signature: 'از باسک تا تهران • از سن‌سباستین تا چوکوبار',
+    },
+    hasPage: true,
+  },
 ];
 
-export const getProduct = (slug: string) => products.find((p) => p.slug === slug);
+/** A cart slug can point at one size of a product: «focaccia~slice». */
+export const getProduct = (slug: string): Product | undefined => {
+  const [base, variantId] = slug.split('~');
+  const product = products.find((p) => p.slug === base);
+  if (!product || !variantId) return product;
+  const v = product.variants?.find((x) => x.id === variantId);
+  if (!v) return undefined;
+  const thumb = v.thumb ?? product.images.thumb;
+  return {
+    ...product,
+    slug,
+    name: `${product.name} • ${v.label}`,
+    price: v.price,
+    weightGrams: v.weightGrams,
+    images: { ...product.images, thumb, cart: thumb ?? product.images.cart },
+    variants: undefined,
+  };
+};
+
+/** Quick «add» buttons on cards add the default size of a product that has sizes. */
+export const cartSlug = (slug: string) => {
+  const p = products.find((x) => x.slug === slug);
+  if (!p?.variants?.length) return slug;
+  return `${slug}~${p.defaultVariant ?? p.variants[0].id}`;
+};
 
 export const SHIPPING_FEE = 60_000;
