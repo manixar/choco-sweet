@@ -19,7 +19,7 @@ const HIDDEN_ON = /^\/(cart|checkout|order)/;
  * flaps open and bounces. Tapping it opens the big box view.
  */
 export function BoxDock() {
-  const { lines, count, subtotal, setQty, add } = useCart();
+  const { lines, count, subtotal, discount, setQty, add } = useCart();
   const { pathname } = useLocation();
   const dockRef = useRef<HTMLButtonElement>(null);
   const prev = useRef(new Map(lines.map((l) => [l.product.slug, l.qty])));
@@ -149,7 +149,8 @@ export function BoxDock() {
             <footer className={s.foot}>
               {count > 0 && (
                 <p className={s.total}>
-                  جمع جعبه: <strong>{toman(subtotal)}</strong>
+                  جمع جعبه: <strong>{toman(subtotal - discount)}</strong>
+                  {discount > 0 && <> • 🎁 {toman(discount)} مهمون ما</>}
                 </p>
               )}
               <div className={s.buttons}>

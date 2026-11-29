@@ -6,6 +6,8 @@ export interface ProductVariant {
   detail: string;
   price: number;
   weightGrams: number;
+  /** true = not part of «۴ = ۳» (whole rounds). */
+  noDeal?: boolean;
   thumb?: string;
 }
 
@@ -39,6 +41,8 @@ export interface Product {
   ambient?: string;
   /** Only products with a product page in the Figma file get one. */
   hasPage: boolean;
+  /** Excluded from «۴ = ۳». */
+  noDeal?: boolean;
   /** Shown under the «سفارش کافه» filter. */
   forCafe?: boolean;
   /** Sizes sold separately (e.g. a whole round and a slice). `price` is the cheapest one. */
@@ -410,7 +414,7 @@ export const products: Product[] = [
       thumb: 'products/thumb-focaccia.png',
     },
     variants: [
-      { id: 'whole', label: 'دایرهٔ کامل', detail: '۳۰ سانتی • برای جمع', price: 250_000, weightGrams: 750 },
+      { id: 'whole', label: 'دایرهٔ کامل', detail: '۳۰ سانتی • برای جمع', price: 250_000, weightGrams: 750, noDeal: true },
       { id: 'slice', label: 'یک اسلایس', detail: 'برشی گرم • برای خودت', price: 75_000, weightGrams: 180, thumb: 'products/thumb-focaccia-slice.png' },
     ],
     defaultVariant: 'slice',
@@ -450,7 +454,7 @@ export const products: Product[] = [
       thumb: 'products/thumb-san-sebastian.png',
     },
     variants: [
-      { id: 'whole', label: 'گردی کامل', detail: 'برای کافه و جمع', price: 1_200_000, weightGrams: 1600 },
+      { id: 'whole', label: 'گردی کامل', detail: 'برای کافه و جمع', price: 1_200_000, weightGrams: 1600, noDeal: true },
       { id: 'slice', label: 'یک اسلایس', detail: 'برشی خامه‌ای • کنار قهوه', price: 70_000, weightGrams: 150, thumb: 'products/thumb-san-sebastian-slice.png' },
     ],
     defaultVariant: 'slice',
@@ -485,6 +489,7 @@ export const getProduct = (slug: string): Product | undefined => {
     weightGrams: v.weightGrams,
     images: { ...product.images, thumb, cart: thumb ?? product.images.cart },
     variants: undefined,
+    noDeal: v.noDeal,
   };
 };
 

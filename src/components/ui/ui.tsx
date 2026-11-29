@@ -73,7 +73,7 @@ export function CheckoutProgress({ current }: { current: 1 | 2 | 3 }) {
 
 /* ---------- Order summary ---------- */
 export function OrderSummary({ actionLabel, to, onAction }: { actionLabel: string; to?: string; onAction?: () => void }) {
-  const { lines, count, subtotal, shipping, total, method } = useCart();
+  const { lines, count, subtotal, discount, shipping, total, method } = useCart();
   return (
     <aside className={`${s.card} ${s.glass} ${s.summary}`} aria-label="خلاصهٔ سفارش">
       <h2 className={s.summaryHeading}>خلاصه جعبه شما</h2>
@@ -84,6 +84,12 @@ export function OrderSummary({ actionLabel, to, onAction }: { actionLabel: strin
         <span className={s.totalLabel}>جمع محصولات</span>
         <span className={s.totalAmount}>{toman(subtotal)}</span>
       </div>
+      {discount > 0 && (
+        <div className={`${s.totalRow} ${s.giftRow}`}>
+          <span className={s.totalLabel}>🎁 ۴ تا بخری، یکیش مهمون ماست</span>
+          <span className={s.totalAmount}>− {toman(discount)}</span>
+        </div>
+      )}
       <div className={s.totalRow}>
         <span className={s.totalLabel}>{method === 'pickup' ? 'دریافت حضوری' : 'ارسال در تهران'}</span>
         <span className={s.totalAmount}>{method === 'pickup' ? 'رایگان' : toman(shipping)}</span>

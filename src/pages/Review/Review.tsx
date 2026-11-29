@@ -13,7 +13,7 @@ import s from './Review.module.css';
 
 export default function Review() {
   const navigate = useNavigate();
-  const { lines, subtotal, shipping, total, clear } = useCart();
+  const { lines, subtotal, discount, shipping, total, clear } = useCart();
   const [payment, setPayment] = useState<'online' | 'wallet' | 'snappay'>('online');
   const [accepted, setAccepted] = useState(true);
   const delivery = currentShipping();
@@ -122,7 +122,7 @@ export default function Review() {
             actionLabel="ثبت سفارش و پرداخت"
             onAction={() => {
               if (!accepted || !lines.length) return;
-              placeOrder(lines, { subtotal, shipping, total }, payment, delivery);
+              placeOrder(lines, { subtotal, shipping, total, discount }, payment, delivery);
               clear();
               navigate('/order/confirmed');
             }}

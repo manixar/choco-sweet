@@ -3,6 +3,7 @@ import { useAuth } from '../../state/auth';
 import { PageShell } from '../../components/layout/PageShell';
 import { Icon } from '../../components/ui/Icon';
 import { Action, CheckoutProgress, OrderSummary, PageIntro, ui } from '../../components/ui/ui';
+import { untilNextFree } from '../../lib/deal';
 import { SHIPPING_FEE } from '../../data/products';
 import { useCart } from '../../state/cart';
 import { asset, faNumber, toman } from '../../lib/format';
@@ -38,7 +39,7 @@ export default function Cart() {
             </div>
           )}
 
-          {lines.map(({ product, qty }) => (
+          {lines.map(({ product, qty, free, lineTotal }) => (
             <article key={product.slug} className={`${ui.card} ${s.item}`}>
               <img src={asset(product.images.cart ?? product.images.portrait)} alt={product.name} className={s.image} />
               <div className={s.info}>
@@ -57,7 +58,17 @@ export default function Cart() {
                 </div>
               </div>
               <div className={s.lineTotal}>
-                <p className={s.price}>{toman(product.price * qty)}</p>
+                <p className={s.price}>
+                  {free > 0 && <s className={s.was}>{toman(product.price * qty)}</s>}
+                  {toman(lineTotal)}
+                </p>
+                {free > 0 ? (
+                  <span className={s.gift}>🎁 {faNumber(free)} عدد مهمون ما</span>
+                ) : (
+                  untilNextFree(qty, !product.noDeal) === 1 && (
+                    <span className={s.hint}>یکی دیگه بذاری، مهمون ماست 🎁</span>
+                  )
+                )}
                 <button className={s.remove} onClick={() => remove(product.slug)}>
                   <Icon src="icons/trash.svg" size={14} />
                   حذف از جعبه

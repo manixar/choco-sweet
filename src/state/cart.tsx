@@ -1,16 +1,23 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { cartSlug, getProduct, SHIPPING_FEE, type Product } from '../data/products';
 import type { DeliveryMethod } from './checkout';
+import { freeUnits } from '../lib/deal';
 
 export interface CartLine {
   product: Product;
   qty: number;
+  /** pieces that are free under «۴ = ۳» */
+  free: number;
+  /** what this line costs after the gift */
+  lineTotal: number;
 }
 
 interface CartValue {
   lines: CartLine[];
   count: number;
   subtotal: number;
+  /** «۴ = ۳» gift, in toman */
+  discount: number;
   shipping: number;
   total: number;
   add: (slug: string) => void;
@@ -82,13 +89,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const clear = useCallback(() => setItems([]), []);
 
   const value = useMemo<CartValue>(() => {
-    const lines = items
+    const lines: CartLine[] = items
       .map((i) => ({ product: getProduct(i.slug)!, qty: i.qty }))
-      .filter((l) => Boolean(l.product));
+      .filter((l) => Boolean(l.product))
+      .map(({ product, qty }) => {
+        const free = freeUnits(qty, !product.noDeal);
+        return { product, qty, free, lineTotal: (qty - free) * product.price };
+      });
     const count = lines.reduce((s, l) => s + l.qty, 0);
     const subtotal = lines.reduce((s, l) => s + l.qty * l.product.price, 0);
     const shipping = lines.length && method === 'courier' ? SHIPPING_FEE : 0;
-    return { lines, count, subtotal, shipping, total: subtotal + shipping, add, setQty, remove, clear, method, setMethod };
+    const discount = lines.reduce((s, l) => s + l.free * l.product.price, 0);
+    return { lines, count, subtotal, discount, shipping, total: subtotal - discount + shipping, add, setQty, remove, clear, method, setMethod };
   }, [items, add, setQty, remove, clear, method, setMethod]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

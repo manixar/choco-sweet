@@ -61,7 +61,7 @@ let lastOrderCache: Order | null = null;
 /** Turn the current cart into an order and remember it on this device. */
 export function placeOrder(
   lines: CartLine[],
-  totals: { subtotal: number; shipping: number; total: number },
+  totals: { subtotal: number; shipping: number; total: number; discount?: number },
   payment = 'online',
   delivery?: ShippingInfo | null,
 ): Order {
@@ -71,15 +71,15 @@ export function placeOrder(
     sample: false,
     items: lines.map((l) => ({
       name: l.product.name,
-      meta: `${faNumber(l.qty)} عدد • ${toman(l.product.price * l.qty)}`,
+      meta: `${faNumber(l.qty)} عدد • ${toman(l.lineTotal ?? l.product.price * l.qty)}${l.free ? ` • ${faNumber(l.free)} عدد مهمون ما 🎁` : ''}`,
       image: l.product.images.cart ?? l.product.images.thumb ?? l.product.images.portrait,
       qty: l.qty,
     })),
     count: lines.reduce((n, l) => n + l.qty, 0),
     total: toman(totals.total),
-    breakdown: totals.shipping
+    breakdown: (totals.discount ? `هدیهٔ ۴=۳: −${faNumber(totals.discount)} • ` : '') + (totals.shipping
       ? `محصولات ${faNumber(totals.subtotal)} + ارسال ${faNumber(totals.shipping)} تومان`
-      : `محصولات ${faNumber(totals.subtotal)} تومان • دریافت حضوری`,
+      : `محصولات ${faNumber(totals.subtotal)} تومان • دریافت حضوری`),
     paidVia: `پرداخت‌شده • ${PAYMENT_LABELS[payment] ?? payment}`,
     paidAt: `${persianDay(now)} • ساعت ${persianDate(now, { hour: '2-digit', minute: '2-digit', hour12: false })}`,
     deliveryWindow: delivery?.slot ?? '',

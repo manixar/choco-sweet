@@ -248,3 +248,27 @@
     align-self: center;
   }
 }
+
+/* «۴ = ۳» */
+.was {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-muted);
+}
+.gift,
+.hint {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-accent);
+  background: var(--color-accent-tint, #fbe9ea);
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.hint {
+  background: transparent;
+  border: 1px dashed var(--color-accent);
+  white-space: normal;
+  line-height: 1.6;
+}

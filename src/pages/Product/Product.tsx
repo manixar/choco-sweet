@@ -4,6 +4,7 @@ import { PageShell } from '../../components/layout/PageShell';
 import { Icon } from '../../components/ui/Icon';
 import { Action, ui } from '../../components/ui/ui';
 import { getProduct, products, type ProductStory } from '../../data/products';
+import { DEAL } from '../../lib/deal';
 import { useCart } from '../../state/cart';
 import { asset, faIndex, toman } from '../../lib/format';
 import s from './Product.module.css';
@@ -107,6 +108,7 @@ export default function Product() {
               >
                 نمای لایه‌ها و ترکیبات
               </Action>
+              {!(variant?.noDeal ?? product.noDeal) && <p className={s.dealHint}>🎁 {DEAL.title}</p>}
               <p className={s.allergens}>{product.allergens}</p>
             </div>
           </section>

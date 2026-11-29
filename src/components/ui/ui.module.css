@@ -323,3 +323,10 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* «۴ = ۳» gift row */
+.giftRow .totalLabel,
+.giftRow .totalAmount {
+  color: var(--color-accent);
+  font-weight: 700;
+}
