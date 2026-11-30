@@ -41,6 +41,8 @@ export interface Product {
   ambient?: string;
   /** Only products with a product page in the Figma file get one. */
   hasPage: boolean;
+  /** How many are left today (shown on the card). 0 = sold out. */
+  stock?: number;
   /** Excluded from «۴ = ۳». */
   noDeal?: boolean;
   /** Shown under the «سفارش کافه» filter. */
@@ -57,6 +59,7 @@ export const products: Product[] = [
     slug: 'butter-croissant',
     forCafe: true,
     index: 1,
+    stock: 10,
     name: 'کروسان کره‌ای',
     titleLines: ['کروسان', 'کره‌ای'],
     price: 150_000,
@@ -79,6 +82,7 @@ export const products: Product[] = [
     slug: 'apple-cinnamon-strudel',
     forCafe: true,
     index: 2,
+    stock: 10,
     name: 'اشترودل سیب و دارچین',
     titleLines: ['اشترودل', 'سیب و دارچین'],
     price: 165_000,
@@ -99,6 +103,7 @@ export const products: Product[] = [
     slug: 'pain-au-chocolat',
     forCafe: true,
     index: 3,
+    stock: 10,
     name: 'پن شکلات',
     titleLines: ['پن', 'شکلات'],
     price: 150_000,
@@ -119,6 +124,7 @@ export const products: Product[] = [
     slug: 'pistachio-new-york-roll',
     forCafe: true,
     index: 4,
+    stock: 10,
     name: 'نیویورک رول پسته',
     titleLines: ['نیویورک رول', 'پسته'],
     price: 240_000,
@@ -142,6 +148,7 @@ export const products: Product[] = [
     slug: 'strawberry-danish',
     forCafe: true,
     index: 5,
+    stock: 10,
     name: 'دانمارکی توت‌فرنگی',
     titleLines: ['دانمارکی', 'توت‌فرنگی'],
     price: 185_000,
@@ -163,6 +170,7 @@ export const products: Product[] = [
     slug: 'caramel-cinnamon-roll',
     forCafe: true,
     index: 6,
+    stock: 10,
     name: 'رول دارچین کاراملی',
     titleLines: ['رول دارچین', 'کاراملی'],
     price: 175_000,
@@ -182,6 +190,7 @@ export const products: Product[] = [
   {
     slug: 'sesame-simit',
     index: 7,
+    stock: 10,
     name: 'نان سیمیت کنجدی',
     titleLines: ['نان سیمیت', 'کنجدی'],
     price: 200_000,
@@ -203,6 +212,7 @@ export const products: Product[] = [
   {
     slug: 'ramadan-pide',
     index: 8,
+    stock: 10,
     name: 'نان پیده',
     titleLines: ['نان پیده', 'ترکی'],
     price: 150_000,
@@ -224,6 +234,7 @@ export const products: Product[] = [
   {
     slug: 'sesame-triangle',
     index: 9,
+    stock: 10,
     name: 'نون مثلثی بامواد پیتزا',
     titleLines: ['نان مثلثی', 'کنجدی'],
     price: 70_000,
@@ -245,6 +256,7 @@ export const products: Product[] = [
   {
     slug: 'poppy-flower-bun',
     index: 10,
+    stock: 10,
     name: 'نان فطیر',
     titleLines: ['نان گل', 'خشخاشی'],
     price: 70_000,
@@ -266,6 +278,7 @@ export const products: Product[] = [
   {
     slug: 'sesame-swirl-brioche',
     index: 11,
+    stock: 10,
     name: 'بریوش حلزونی کنجدی',
     titleLines: ['بریوش حلزونی', 'کنجدی'],
     price: 50_000,
@@ -288,6 +301,7 @@ export const products: Product[] = [
     slug: 'chocolate-sprinkle-donut',
     forCafe: true,
     index: 12,
+    stock: 10,
     name: 'دونات شکلاتی رنگین‌کمانی',
     titleLines: ['دونات شکلاتی', 'رنگین‌کمانی'],
     price: 60_000,
@@ -309,6 +323,7 @@ export const products: Product[] = [
   {
     slug: 'seeded-milk-roll',
     index: 13,
+    stock: 10,
     name: 'نان پنیر گردو',
     titleLines: ['نان شیرمال', 'کنجدی'],
     price: 70_000,
@@ -330,6 +345,7 @@ export const products: Product[] = [
   {
     slug: 'pumpkin-seed-knot',
     index: 14,
+    stock: 10,
     name: 'نون پیچک مغز دار',
     titleLines: ['نان گره‌ای', 'تخمه‌کدو'],
     price: 70_000,
@@ -352,6 +368,7 @@ export const products: Product[] = [
     slug: 'chocolate-babka',
     forCafe: true,
     index: 15,
+    stock: 10,
     name: 'نان بابکا شکلاتی',
     titleLines: ['نان بابکا', 'شکلاتی'],
     price: 50_000,
@@ -373,6 +390,7 @@ export const products: Product[] = [
   {
     slug: 'pizza-bite-bread',
     index: 16,
+    stock: 10,
     name: 'لقمه نان پیتزایی',
     titleLines: ['لقمه نان', 'پیتزایی'],
     price: 70_000,
@@ -395,6 +413,7 @@ export const products: Product[] = [
     slug: 'focaccia',
     forCafe: true,
     index: 17,
+    stock: 10,
     name: 'نان فوکاچیا',
     titleLines: ['نان', 'فوکاچیا'],
     price: 75_000,
@@ -434,6 +453,7 @@ export const products: Product[] = [
   {
     slug: 'san-sebastian-cheesecake',
     index: 18,
+    stock: 10,
     name: 'چیزکیک سن‌سباستین',
     titleLines: ['چیزکیک', 'سن‌سباستین'],
     price: 70_000,

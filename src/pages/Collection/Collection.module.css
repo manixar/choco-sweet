@@ -552,3 +552,206 @@
     animation: none;
   }
 }
+
+/* «دونه‌ای / ۴ عدد» picker on the card */
+.packs {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  margin: 2px 0 12px;
+  border-radius: 999px;
+  background: #fbf0d6;
+}
+.pack {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.25s, box-shadow 0.25s, transform 0.15s;
+}
+.pack:active {
+  transform: scale(0.97);
+}
+.packOn {
+  background: #b8957b;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 12px -8px rgba(59, 31, 26, 0.6);
+}
+.packLabel {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.packPrice {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  white-space: nowrap;
+}
+.packNumber {
+  display: inline-flex;
+  align-items: baseline;
+}
+.packNumber b {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--color-accent);
+  line-height: 1;
+}
+.packNumber small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.packToman {
+  font-size: 10.5px;
+  color: var(--color-text);
+}
+@media (max-width: 420px) {
+  .pack {
+    gap: 4px;
+    padding: 7px 6px;
+  }
+  .packLabel {
+    font-size: 12.5px;
+  }
+  .packNumber b {
+    font-size: 17px;
+  }
+}
+
+/* ── card v2: picker colours, «میخرمش», stock ── */
+.card {
+  height: auto;
+  min-height: 248px;
+  padding-bottom: 18px;
+}
+.packs {
+  background: #f3e6d4;
+  border: 1px solid #ead7bf;
+  box-shadow: inset 0 2px 4px rgba(59, 31, 26, 0.06);
+  margin: 2px 0 10px;
+}
+.pack {
+  color: #8c6e62;
+  border: 1.5px solid transparent;
+}
+.pack .packNumber b {
+  color: #9b7b6f;
+}
+.pack .packNumber small,
+.pack .packToman {
+  color: #9b7b6f;
+}
+.pack:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.packOn {
+  background: #fffaf3;
+  border-color: var(--color-accent);
+  color: var(--color-text);
+  box-shadow: 0 6px 14px -8px rgba(163, 36, 59, 0.55);
+}
+.packOn .packNumber b {
+  color: var(--color-accent);
+}
+.packOn .packNumber small,
+.packOn .packToman {
+  color: var(--color-text);
+}
+
+.buy {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 46px;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 12px 22px -12px rgba(163, 36, 59, 0.9);
+  transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+}
+.buy:hover {
+  background: var(--color-accent-strong, #861b2f);
+}
+.buy:active {
+  transform: scale(0.98);
+}
+.buy:disabled {
+  background: #cdb9ae;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.buyQty {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 248, 238, 0.22);
+}
+
+.stock {
+  position: absolute;
+  top: 14px;
+  inset-inline-start: 16px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.92);
+  border: 1px solid #e6dccd;
+  font-size: 11px;
+  font-weight: 700;
+  color: #4f7a4a;
+}
+.stock i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 20%, transparent);
+}
+.stockLow {
+  color: var(--color-accent);
+  border-color: #efc9cf;
+}
+.stockLow i {
+  animation: stockPulse 1.4s ease-in-out infinite;
+}
+.stockOut {
+  color: #8c7a72;
+}
+@keyframes stockPulse {
+  50% { transform: scale(1.5); opacity: 0.6; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stockLow i { animation: none; }
+}
+/* the «امضای چوکوبار» badge moves under the stock pill */
+.stock ~ .badge,
+.badge:has(~ .stock) {
+  top: 44px;
+}

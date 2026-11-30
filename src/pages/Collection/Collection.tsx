@@ -4,6 +4,7 @@ import { PageShell } from '../../components/layout/PageShell';
 import { Icon } from '../../components/ui/Icon';
 import { products, type Category, type Product } from '../../data/products';
 import { useCart } from '../../state/cart';
+import { DEAL } from '../../lib/deal';
 import { asset, faIndex, faNumber, toman } from '../../lib/format';
 import { MoreShelf } from '../../components/ui/MoreShelf';
 import s from './Collection.module.css';
@@ -125,6 +126,14 @@ export default function Collection() {
 
 export function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
+  /** «دونه‌ای» = 1 piece, «۴ عدد» = a pack of DEAL.buy */
+  const [pack, setPack] = useState<'one' | 'four'>('one');
+  const stock = product.stock;
+  const soldOut = stock === 0;
+  const low = stock !== undefined && stock > 0 && stock <= 3;
+  const fourOk = stock === undefined || stock >= DEAL.buy;
+  const showPacks = !product.noDeal;
+  const howMany = showPacks && pack === 'four' && fourOk ? DEAL.buy : 1;
   return (
     <article className={s.card}>
       <div className={s.stage}>
@@ -132,6 +141,12 @@ export function ProductCard({ product }: { product: Product }) {
         <img src={asset(product.images.portrait)} alt={product.name} className={s.portrait} />
         <span className={s.number}>{faIndex(product.index)}</span>
         {product.badge && <span className={s.badge}>{product.badge}</span>}
+        {stock !== undefined && (
+          <span className={`${s.stock} ${low ? s.stockLow : ''} ${soldOut ? s.stockOut : ''}`}>
+            <i aria-hidden />
+            {soldOut ? 'امروز تموم شد' : low ? `فقط ${faNumber(stock)} تا مونده` : `موجودی: ${faNumber(stock)} عدد`}
+          </span>
+        )}
       </div>
       <div className={s.info}>
         <h2 className={s.title}>
@@ -143,14 +158,62 @@ export function ProductCard({ product }: { product: Product }) {
             product.name
           )}
         </h2>
-        <div className={s.purchase}>
-          <span className={s.price}>{product.variants ? 'از ' : ''}{toman(product.price)}</span>
-          <button className={s.add} onClick={() => add(product.slug)}>
-            افزودن به جعبه
-            <Icon src="icons/plus-14-dark.svg" size={14} />
-          </button>
-        </div>
+        {showPacks && (
+          <div className={s.packs} role="radiogroup" aria-label="تعداد">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={pack === 'one' || !fourOk}
+              className={`${s.pack} ${pack === 'one' || !fourOk ? s.packOn : ''}`}
+              onClick={() => setPack('one')}
+            >
+              <span className={s.packLabel}>{product.variants ? 'اسلایسی' : 'دونه‌ای'}:</span>
+              <PackPrice value={product.price} />
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={pack === 'four' && fourOk}
+              disabled={!fourOk}
+              className={`${s.pack} ${pack === 'four' && fourOk ? s.packOn : ''}`}
+              onClick={() => setPack('four')}
+            >
+              <span className={s.packLabel}>{faNumber(DEAL.buy)} عدد:</span>
+              <PackPrice value={product.price * DEAL.pay} />
+            </button>
+          </div>
+        )}
+        {!showPacks && (
+          <div className={s.purchase}>
+            <span className={s.price}>{toman(product.price)}</span>
+          </div>
+        )}
+        <button
+          type="button"
+          className={s.buy}
+          disabled={soldOut}
+          onClick={() => {
+            for (let i = 0; i < howMany; i++) add(product.slug);
+          }}
+        >
+          {soldOut ? 'فردا دوباره می‌پزیم' : 'میخرمش'}
+          {!soldOut && howMany > 1 && <span className={s.buyQty}>{faNumber(howMany)} تا</span>}
+        </button>
       </div>
     </article>
+  );
+}
+
+/** 75000 → big «۷۵» + small «٬۰۰۰» + «تومان» */
+function PackPrice({ value }: { value: number }) {
+  const round = value % 1000 === 0;
+  return (
+    <span className={s.packPrice}>
+      <span className={s.packNumber} dir="ltr">
+        <b>{faNumber(round ? value / 1000 : value)}</b>
+        {round && <small>٬۰۰۰</small>}
+      </span>
+      <small className={s.packToman}>تومان</small>
+    </span>
   );
 }
