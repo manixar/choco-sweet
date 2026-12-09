@@ -4,6 +4,7 @@ import { PageShell } from '../../components/layout/PageShell';
 import { Icon } from '../../components/ui/Icon';
 import { products, type Category, type Product } from '../../data/products';
 import { useCart } from '../../state/cart';
+import { useDeliveryLocation } from '../../state/location';
 import { DEAL } from '../../lib/deal';
 import { asset, faIndex, faNumber, toman } from '../../lib/format';
 import { MoreShelf } from '../../components/ui/MoreShelf';
@@ -126,6 +127,7 @@ export default function Collection() {
 
 export function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
+  const { ensure } = useDeliveryLocation();
   /** «دونه‌ای» = 1 piece, «۴ عدد» = a pack of DEAL.buy */
   const [pack, setPack] = useState<'one' | 'four'>('one');
   const stock = product.stock;
@@ -167,7 +169,7 @@ export function ProductCard({ product }: { product: Product }) {
               className={`${s.pack} ${pack === 'one' || !fourOk ? s.packOn : ''}`}
               onClick={() => setPack('one')}
             >
-              <span className={s.packLabel}>{product.variants ? 'اسلایسی' : 'دونه‌ای'}:</span>
+              <span className={s.packLabel}>{product.variants?.some((v) => v.id === 'slice') ? 'اسلایسی' : 'دونه‌ای'}:</span>
               <PackPrice value={product.price} />
             </button>
             <button
@@ -193,7 +195,9 @@ export function ProductCard({ product }: { product: Product }) {
           className={s.buy}
           disabled={soldOut}
           onClick={() => {
-            for (let i = 0; i < howMany; i++) add(product.slug);
+            ensure(() => {
+              for (let i = 0; i < howMany; i++) add(product.slug);
+            });
           }}
         >
           {soldOut ? 'فردا دوباره می‌پزیم' : 'میخرمش'}
@@ -217,3 +221,5 @@ function PackPrice({ value }: { value: number }) {
     </span>
   );
 }
+
+

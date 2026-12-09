@@ -82,6 +82,28 @@
   }
 }
 
+/* A new flavour fades in when the picker changes. */
+.pastrySwap {
+  animation: pastryIn 0.45s ease-out, float 6s ease-in-out infinite;
+}
+
+@keyframes pastryIn {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pastrySwap {
+    animation: none;
+  }
+}
+
 /* ---------- Story ---------- */
 .story {
   left: 970px;

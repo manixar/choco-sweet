@@ -5,3 +5,7 @@ dist/
 *.log
 .DS_Store
 _transfer.tgz
+
+.trash/
+.tmp-*/
+*.tsbuildinfo

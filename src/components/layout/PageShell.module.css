@@ -6,7 +6,7 @@
   padding: 37px var(--gutter) 21px;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: clip; /* clips the decor like hidden, but lets sticky bars work */
   isolation: isolate;
 }
 

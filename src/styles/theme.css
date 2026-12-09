@@ -1,7 +1,4 @@
-/* ─────────────────────────────────────────────
-   پالت چوکو بار — حال‌وهوای شیرینی‌فروشی
-   زمینهٔ کرم، رنگ اصلی زرشکی تمشکی، متن شکلاتی
-   ───────────────────────────────────────────── */
+
 :root {
   /* Base */
   --color-bg: #fbf4e6;            /* کرم */
@@ -9,6 +6,7 @@
   --color-surface: rgba(255, 252, 246, 0.65);
   --color-border: rgba(90, 45, 30, 0.14);
   --color-tooltip: rgba(255, 252, 246, 0.96);
+
 
   /* Text */
   --color-text: #3b1f1a;          /* شکلات تلخ */
@@ -28,9 +26,12 @@
   --radius-field: 14px;
   --radius-thumb: 10px;
 
+
   /* Layout */
   --frame-width: 1440px;
   --gutter: 48px;
 
   --font: 'Vazirmatn', system-ui, sans-serif;
 }
+
+

@@ -9,6 +9,8 @@ export interface ProductVariant {
   /** true = not part of «۴ = ۳» (whole rounds). */
   noDeal?: boolean;
   thumb?: string;
+  /** Big floating photo on the product page for this option. */
+  image?: string;
 }
 
 export interface ProductStory {
@@ -50,6 +52,8 @@ export interface Product {
   /** Sizes sold separately (e.g. a whole round and a slice). `price` is the cheapest one. */
   variants?: ProductVariant[];
   defaultVariant?: string;
+  /** What the option picker on the product page chooses (default: size). */
+  variantsLabel?: string;
   /** Long story shown under the product page. */
   story?: ProductStory;
 }
@@ -60,8 +64,8 @@ export const products: Product[] = [
     forCafe: true,
     index: 1,
     stock: 10,
-    name: 'کروسان کره‌ای',
-    titleLines: ['کروسان', 'کره‌ای'],
+    name: 'کروسان',
+    titleLines: ['کروسان', 'فرانسوی'],
     price: 150_000,
     weightGrams: 90,
     category: 'classic',
@@ -76,6 +80,14 @@ export const products: Product[] = [
       cart: 'products/cart-croissant.png',
       thumb: 'products/thumb-croissant.png',
     },
+    variantsLabel: 'انتخاب طعم',
+    variants: [
+      { id: 'butter', label: 'کره‌ای', detail: 'کلاسیک فرانسوی • کرهٔ خالص', price: 150_000, weightGrams: 90, thumb: 'products/thumb-croissant.png', image: 'products/floating-croissant.png' },
+      { id: 'nutella', label: 'شکلاتی با دل نوتلا', detail: 'شکلات فندقی • فندق برشته', price: 185_000, weightGrams: 120, thumb: 'products/thumb-croissant-nutella.png', image: 'products/floating-croissant-nutella.png' },
+      { id: 'pistachio', label: 'با دل پسته', detail: 'کرم پسته • پستهٔ ایرانی', price: 210_000, weightGrams: 120, thumb: 'products/thumb-croissant-pistachio.png', image: 'products/floating-croissant-pistachio.png' },
+      { id: 'almond', label: 'با چهرهٔ بادام', detail: 'فرانژیپان • بادام برشته', price: 175_000, weightGrams: 110, thumb: 'products/thumb-croissant-almond.png', image: 'products/floating-croissant-almond.png' },
+    ],
+    defaultVariant: 'butter',
     hasPage: true,
   },
   {
@@ -489,6 +501,60 @@ export const products: Product[] = [
       ],
       signature: 'از باسک تا تهران • از سن‌سباستین تا چوکوبار',
     },
+    hasPage: true,
+  },
+  {
+    slug: 'protein-toast',
+    index: 19,
+    stock: 10,
+    name: 'نان تست پروتئینی',
+    titleLines: ['نان تست', 'پروتئینی'],
+    price: 400_000,
+    weightGrams: 650,
+    category: 'classic',
+    categoryLabel: 'کالکشن نان‌های دست‌ساز • سالم و پروتئینی',
+    description:
+      'نان تست پروتئینی با امگا۳ و انواع ویتامین؛ رویه‌ای طلایی پر از تخمهٔ کدو، آفتابگردان و دانهٔ کتان، و مغزی نرم و سیرکننده. برای صبحانه‌ای سالم، تست‌شده یا ساده.',
+    specs: { weight: 'یک قالب کامل', serveTemp: 'تست‌شده یا دمای اتاق', proof: '۴ ساعت' },
+    ingredients: { top: 'تخمهٔ کدو، آفتابگردان و کتان', bottom: 'مغز نرم و پروتئینی' },
+    allergens: 'حاوی گلوتن و دانه‌ها',
+    badge: 'نان سالم با عشق',
+    images: {
+      portrait: 'products/portrait-protein-toast.png',
+      floating: 'products/floating-protein-toast.png',
+      cart: 'products/thumb-protein-toast.png',
+      thumb: 'products/thumb-protein-toast.png',
+    },
+    hasPage: true,
+  },
+  {
+    slug: 'soft-shirmal',
+    index: 20,
+    stock: 10,
+    name: 'نان شیرمال نرم',
+    titleLines: ['نان شیرمال', 'نرم'],
+    price: 50_000,
+    weightGrams: 50,
+    category: 'classic',
+    forCafe: true,
+    categoryLabel: 'کالکشن نان‌های دست‌ساز • شیرمال',
+    description:
+      'شیرمال نرم و پفکی با رویهٔ براق و طلایی، کنجد و سیاه‌دانه؛ شیرینی ملایم و عطر شیر و کره. کنار چای عصرانه یا قهوهٔ صبح.',
+    specs: { weight: '۵۰ یا ۷۰ گرم', serveTemp: 'دمای اتاق یا کمی گرم', proof: '۳ ساعت' },
+    ingredients: { top: 'کنجد و سیاه‌دانه', bottom: 'خمیر نرم شیری' },
+    allergens: 'حاوی گلوتن، شیر، تخم‌مرغ و کنجد',
+    badge: 'نرم مثل ابر',
+    images: {
+      portrait: 'products/portrait-shirmal.png',
+      floating: 'products/floating-shirmal.png',
+      cart: 'products/thumb-shirmal.png',
+      thumb: 'products/thumb-shirmal.png',
+    },
+    variants: [
+      { id: 'g50', label: '۵۰ گرمی', detail: 'کوچولو • تک‌لقمه', price: 50_000, weightGrams: 50, thumb: 'products/thumb-shirmal-50.png' },
+      { id: 'g70', label: '۷۰ گرمی', detail: 'بزرگ‌تر • سیرکننده', price: 70_000, weightGrams: 70, thumb: 'products/thumb-shirmal-70.png' },
+    ],
+    defaultVariant: 'g50',
     hasPage: true,
   },
 ];

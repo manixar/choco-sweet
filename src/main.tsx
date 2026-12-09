@@ -7,13 +7,16 @@ import { AuthProvider } from './state/auth';
 import { isStandalone, registerServiceWorker } from './pwa/pwa';
 import './styles/theme.css';
 import './styles/global.css';
+import {LocationProvider} from "./state/location";
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
         <CartProvider>
+            <LocationProvider>
           <App />
+            </LocationProvider>
         </CartProvider>
       </AuthProvider>
     </BrowserRouter>

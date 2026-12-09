@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { getProduct, products, type Product } from '../data/products';
 import { useCart } from '../state/cart';
+import { useDeliveryLocation } from '../state/location';
 import { asset } from '../lib/format';
 import {
   askNotificationPermission,
@@ -40,6 +41,7 @@ export function PwaUi() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const { add } = useCart();
+  const { ensure } = useDeliveryLocation();
 
   /* ---------- "Fresh from the oven" toast ---------- */
   const [pastry, setPastry] = useState<Product | null>(null);
@@ -75,7 +77,7 @@ export function PwaUi() {
 
   const addPastry = () => {
     if (!pastry) return;
-    add(pastry.slug);
+    ensure(() => add(pastry.slug));
     setAdded(true);
     window.setTimeout(closeOven, 1800);
   };
@@ -98,12 +100,12 @@ export function PwaUi() {
     if (!m || !new URLSearchParams(search).has('add')) return;
     const p = getProduct(m[1]);
     if (p) {
-      add(p.slug);
+      ensure(() => add(p.slug));
       setFlash(`${p.name} رفت تو جعبه! 🧺`);
       window.setTimeout(() => setFlash(null), 2600);
     }
     navigate(pathname, { replace: true });
-  }, [pathname, search, add, navigate]);
+  }, [pathname, search, add, ensure, navigate]);
 
   /* ---------- Install sheet ---------- */
   const deferred = useRef<InstallPromptEvent | null>(null);

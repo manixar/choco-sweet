@@ -5,7 +5,7 @@ import { Icon } from '../../components/ui/Icon';
 import { Action, ui } from '../../components/ui/ui';
 import { getProduct, products, type ProductStory } from '../../data/products';
 import { DEAL } from '../../lib/deal';
-import { useCart } from '../../state/cart';
+import { useBuy } from '../../state/location';
 import { asset, faIndex, toman } from '../../lib/format';
 import s from './Product.module.css';
 
@@ -33,7 +33,7 @@ export default function Product() {
     product?.variants?.find((v) => v.id === variantId) ??
     product?.variants?.find((v) => v.id === product.defaultVariant) ??
     product?.variants?.[0];
-  const { add } = useCart();
+  const buy = useBuy();
   const [showLayers, setShowLayers] = useState(true);
   const { ref, scale } = useStageScale();
   const dockRef = useRef<HTMLElement>(null);
@@ -60,7 +60,12 @@ export default function Product() {
           </div>
           <img src={asset('decor/precision-orbit.svg')} alt="" aria-hidden className={`${s.abs} ${s.precisionOrbit}`} />
           <img src={asset('decor/inner-orbit.svg')} alt="" aria-hidden className={`${s.abs} ${s.innerOrbit}`} />
-          <img src={asset(product.images.floating!)} alt={product.name} className={`${s.abs} ${s.pastry}`} />
+          <img
+            key={variant?.image ?? product.images.floating}
+            src={asset(variant?.image ?? product.images.floating!)}
+            alt={variant ? `${product.name} ${variant.label}` : product.name}
+            className={`${s.abs} ${s.pastry} ${s.pastrySwap}`}
+          />
 
           <section className={`${s.abs} ${s.story}`}>
             <p className={s.category}>
@@ -73,7 +78,7 @@ export default function Product() {
             </h1>
             <p className={s.description}>{product.description}</p>
             {product.variants && (
-              <div className={s.sizes} role="radiogroup" aria-label="انتخاب اندازه">
+              <div className={s.sizes} role="radiogroup" aria-label={product.variantsLabel ?? 'انتخاب اندازه'}>
                 {product.variants.map((v) => {
                   const on = v.id === variant?.id;
                   return (
@@ -97,7 +102,7 @@ export default function Product() {
               </div>
             )}
             <div className={s.purchase}>
-              <Action icon="icons/plus-18-dark.svg" block onClick={() => add(variant ? `${product.slug}~${variant.id}` : product.slug)}>
+              <Action icon="icons/plus-18-dark.svg" block onClick={() => buy(variant ? `${product.slug}~${variant.id}` : product.slug)}>
                 افزودن به جعبه • {toman(variant?.price ?? product.price)}
               </Action>
               <Action

@@ -1,14 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PageShell } from '../../components/layout/PageShell';
 import { products, type Product } from '../../data/products';
+import { SHELVES, shelvesWith, type Shelf } from '../../data/shelves';
 import { faNumber } from '../../lib/format';
 import { FILTERS, ProductCard, matchesFilter, type Filter } from '../Collection/Collection';
 import c from '../Collection/Collection.module.css';
 import s from './AllProducts.module.css';
-
-/** Pastries per "tray" — how many more appear each time "load more" is pressed. */
-const PAGE = 12;
 
 type Sort = 'featured' | 'newest' | 'cheap' | 'expensive';
 const SORTS: { id: Sort; label: string }[] = [
@@ -18,7 +16,16 @@ const SORTS: { id: Sort; label: string }[] = [
   { id: 'expensive', label: 'گران‌ترین' },
 ];
 
-const isFilter = (v: string | null): v is Filter => FILTERS.some((f) => f.id === v);
+const sortBy = (list: Product[], sort: Sort) => {
+  const r = [...list];
+  if (sort === 'newest') r.sort((a, b) => b.index - a.index);
+  if (sort === 'cheap') r.sort((a, b) => a.price - b.price);
+  if (sort === 'expensive') r.sort((a, b) => b.price - a.price);
+  return r;
+};
+
+/** Old links such as /collection?cat=cafe still open a filtered list. */
+const isFilter = (v: string | null): v is Filter => v !== 'all' && FILTERS.some((f) => f.id === v);
 
 // Persian/Arabic letter variants and digits normalised so search is forgiving.
 const norm = (t: string) =>
@@ -29,33 +36,78 @@ const norm = (t: string) =>
     .trim()
     .toLowerCase();
 
+/** How far below the top of the window a shelf heading stops (the sticky chip bar sits above it). */
+const STICKY_OFFSET = 96;
+
 export default function AllProducts() {
   const [params, setParams] = useSearchParams();
-  const filter: Filter = isFilter(params.get('cat')) ? (params.get('cat') as Filter) : 'all';
+  const filter = isFilter(params.get('cat')) ? (params.get('cat') as Filter) : null;
   const [sort, setSort] = useState<Sort>('featured');
   const [query, setQuery] = useState('');
-  const [limit, setLimit] = useState(PAGE);
+  const [active, setActive] = useState<string>('all');
+  const chipsRef = useRef<HTMLDivElement>(null);
 
-  const list = useMemo(() => {
-    const q = norm(query);
-    let r: Product[] = products.filter((p) => matchesFilter(p, filter));
+  const q = norm(query);
+  const flat = Boolean(q || filter); // search or an old filter link → one plain grid
+
+  const found = useMemo(() => {
+    let r = products;
+    if (filter) r = r.filter((p) => matchesFilter(p, filter));
     if (q) r = r.filter((p) => norm(`${p.name} ${p.description} ${p.categoryLabel}`).includes(q));
-    const sorted = [...r];
-    if (sort === 'newest') sorted.sort((a, b) => b.index - a.index);
-    if (sort === 'cheap') sorted.sort((a, b) => a.price - b.price);
-    if (sort === 'expensive') sorted.sort((a, b) => b.price - a.price);
-    return sorted;
-  }, [filter, sort, query]);
+    return sortBy(r, sort);
+  }, [filter, q, sort]);
 
-  const visible = list.slice(0, limit);
-  const left = list.length - visible.length;
+  const rows = useMemo(
+    () => shelvesWith(products).map((r) => ({ ...r, items: sortBy(r.items, sort) })),
+    [sort],
+  );
 
-  const pickFilter = (f: Filter) => {
-    setLimit(PAGE);
-    setParams(f === 'all' ? {} : { cat: f }, { replace: true });
+  // Scroll-spy: the chip of the shelf you are looking at lights up.
+  useEffect(() => {
+    if (flat) return;
+    let frame = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        let current = 'all';
+        for (const { shelf } of rows) {
+          const el = document.getElementById(`shelf-${shelf.id}`);
+          if (el && el.getBoundingClientRect().top <= STICKY_OFFSET + 40) current = shelf.id;
+        }
+        setActive(current);
+      });
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [flat, rows]);
+
+  // Keep the lit chip visible inside the chip bar.
+  useEffect(() => {
+    const bar = chipsRef.current;
+    const chip = bar?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!bar || !chip) return;
+    const b = bar.getBoundingClientRect();
+    const r = chip.getBoundingClientRect();
+    bar.scrollTo({ left: bar.scrollLeft + (r.left + r.width / 2) - (b.left + b.width / 2), behavior: 'smooth' });
+  }, [active]);
+
+  const jump = (id: string) => {
+    if (flat) {
+      setQuery('');
+      setParams({}, { replace: true });
+    }
+    // wait one frame so the shelves are on the page again after leaving search
+    requestAnimationFrame(() => {
+      if (id === 'all') return window.scrollTo({ top: 0, behavior: 'smooth' });
+      document.getElementById(`shelf-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   };
 
-  const count = (f: Filter) => products.filter((p) => matchesFilter(p, f)).length;
+  const filterLabel = filter && FILTERS.find((f) => f.id === filter)?.label;
 
   return (
     <PageShell>
@@ -73,94 +125,175 @@ export default function AllProducts() {
           </p>
         </div>
 
-        <label className={s.search}>
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
-            <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
-            <path d="m20 20-4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-          <input
-            type="search"
-            placeholder="دنبال چه شیرینی‌ای هستی؟"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setLimit(PAGE);
-            }}
-          />
-        </label>
+        <div className={s.tools}>
+          <label className={s.search}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
+              <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
+              <path d="m20 20-4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+            <input
+              type="search"
+              placeholder="دنبال چه شیرینی‌ای هستی؟"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+          <label className={s.sort}>
+            مرتب‌سازی:
+            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+              {SORTS.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </header>
 
-      <div className={s.toolbar}>
-        <div className={s.chips} role="tablist" aria-label="دسته‌بندی">
-          {FILTERS.map((f) => (
-            <button
-              key={f.id}
-              role="tab"
-              aria-selected={filter === f.id}
-              className={`${s.chip} ${filter === f.id ? s.chipActive : ''}`}
-              onClick={() => pickFilter(f.id)}
-            >
-              {f.id === 'all' ? 'همه' : f.label}
-              <span className={s.chipCount}>{faNumber(count(f.id))}</span>
-            </button>
+      {/* Sticky category bar */}
+      <div className={s.shelfBar}>
+        <div ref={chipsRef} className={s.shelfChips} role="navigation" aria-label="دسته‌بندی‌ها">
+          <ShelfChip
+            label="همه"
+            icon="▦"
+            count={products.length}
+            on={!flat && active === 'all'}
+            onClick={() => jump('all')}
+          />
+          {SHELVES.filter((sh) => rows.some((r) => r.shelf.id === sh.id)).map((sh) => (
+            <ShelfChip
+              key={sh.id}
+              label={sh.label}
+              icon={sh.icon}
+              count={rows.find((r) => r.shelf.id === sh.id)?.items.length ?? 0}
+              on={!flat && active === sh.id}
+              onClick={() => jump(sh.id)}
+            />
           ))}
         </div>
-
-        <label className={s.sort}>
-          مرتب‌سازی:
-          <select
-            value={sort}
-            onChange={(e) => {
-              setSort(e.target.value as Sort);
-              setLimit(PAGE);
-            }}
-          >
-            {SORTS.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
       </div>
 
-      {visible.length ? (
-        <div className={c.grid}>
-          {visible.map((p) => (
-            <ProductCard key={p.slug} product={p} />
-          ))}
-        </div>
-      ) : (
-        <div className={s.empty}>
-          <p className={s.emptyIcon} aria-hidden>
-            🥐
-          </p>
-          <p className={s.emptyTitle}>این یکی هنوز توی فره!</p>
-          <p className={s.emptyCopy}>با کلمهٔ دیگه‌ای بگرد یا دسته‌بندی رو عوض کن.</p>
-          <button className={s.more} onClick={() => setQuery('')}>
-            پاک کردن جستجو
-          </button>
-        </div>
-      )}
-
-      {list.length > 0 && (
-        <footer className={s.pager}>
-          <p className={s.progressLabel}>
-            {faNumber(visible.length)} از {faNumber(list.length)} شیرینی رو دیدی
-          </p>
-          <div className={s.progress} aria-hidden>
-            <span style={{ width: `${(visible.length / list.length) * 100}%` }} />
-          </div>
-          {left > 0 ? (
-            <button className={s.more} onClick={() => setLimit((n) => n + PAGE)}>
-              سینی بعدی رو از فر دربیار
-              <span className={s.moreCount}>+{faNumber(Math.min(PAGE, left))}</span>
+      {flat ? (
+        <>
+          <p className={s.resultNote}>
+            {filterLabel && !q ? `دستهٔ «${filterLabel}»: ` : ''}
+            {faNumber(found.length)} شیرینی پیدا شد
+            <button
+              className={s.resultClear}
+              onClick={() => {
+                setQuery('');
+                setParams({}, { replace: true });
+              }}
+            >
+              نمایش همهٔ دسته‌ها
             </button>
+          </p>
+          {found.length ? (
+            <div className={c.grid}>
+              {found.map((p) => (
+                <ProductCard key={p.slug} product={p} />
+              ))}
+            </div>
           ) : (
-            <p className={s.done}>به ته ویترین رسیدی؛ فردا صبح با پخت تازه برمی‌گردیم! 🍞</p>
+            <div className={s.empty}>
+              <p className={s.emptyIcon} aria-hidden>
+                🥐
+              </p>
+              <p className={s.emptyTitle}>این یکی هنوز توی فره!</p>
+              <p className={s.emptyCopy}>با کلمهٔ دیگه‌ای بگرد یا از دسته‌ها انتخاب کن.</p>
+              <button className={s.more} onClick={() => setQuery('')}>
+                پاک کردن جستجو
+              </button>
+            </div>
           )}
-        </footer>
+        </>
+      ) : (
+        rows.map(({ shelf, items }) => <ShelfRow key={shelf.id} shelf={shelf} items={items} />)
       )}
     </PageShell>
+  );
+}
+
+function ShelfChip(props: { label: string; icon: string; count: number; on: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className={`${s.shelfChip} ${props.on ? s.shelfChipOn : ''}`}
+      aria-current={props.on ? 'true' : undefined}
+      onClick={props.onClick}
+    >
+      <span className={s.shelfChipIcon} aria-hidden>
+        {props.icon}
+      </span>
+      {props.label}
+      <span className={s.shelfChipCount}>{faNumber(props.count)}</span>
+    </button>
+  );
+}
+
+/** One category: a heading and a row of cards that slides sideways. */
+function ShelfRow({ shelf, items }: { shelf: Shelf; items: Product[] }) {
+  const track = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ start: true, end: false });
+
+  // RTL: scrollLeft is 0 at the start (right) and goes negative towards the end (left).
+  const measure = () => {
+    const el = track.current;
+    if (!el) return;
+    const travelled = Math.abs(el.scrollLeft);
+    const max = el.scrollWidth - el.clientWidth;
+    setEdge({ start: travelled < 4, end: travelled > max - 4 });
+  };
+
+  useEffect(() => {
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [items]);
+
+  const slide = (towardsEnd: boolean) => {
+    const el = track.current;
+    if (!el) return;
+    const step = el.clientWidth * 0.8;
+    el.scrollBy({ left: towardsEnd ? -step : step, behavior: 'smooth' });
+  };
+
+  return (
+    <section id={`shelf-${shelf.id}`} className={s.shelf} aria-labelledby={`shelf-title-${shelf.id}`}>
+      <header className={s.shelfHead}>
+        <h2 id={`shelf-title-${shelf.id}`} className={s.shelfTitle}>
+          <span className={s.shelfIcon} aria-hidden>
+            {shelf.icon}
+          </span>
+          {shelf.label}
+        </h2>
+        <span className={s.shelfCount}>{faNumber(items.length)} محصول</span>
+      </header>
+
+      <div className={`${s.rail} ${edge.start ? '' : s.railFadeStart} ${edge.end ? '' : s.railFadeEnd}`}>
+        <div ref={track} className={s.track} onScroll={measure}>
+          {items.map((p) => (
+            <div key={p.slug} className={s.slot}>
+              <ProductCard product={p} />
+            </div>
+          ))}
+        </div>
+        {!edge.start && (
+          <button type="button" className={`${s.arrow} ${s.arrowStart}`} onClick={() => slide(false)} aria-label="قبلی">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+              <path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
+        {!edge.end && (
+          <button type="button" className={`${s.arrow} ${s.arrowEnd}`} onClick={() => slide(true)} aria-label="بعدی">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+              <path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
+      </div>
+    </section>
   );
 }

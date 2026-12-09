@@ -23,11 +23,11 @@ const toman = (n: number) => `${faNumber(n)} تومان`;
 
 /** Demo order from the original design, shown only before anything was ordered. */
 export const sampleOrder: Order = {
-  number: 'CH-۲۰۴۸',
+  number: 'CH-2048',
   sample: true,
   items: [
     { name: 'نیویورک رول پسته', meta: '۱ عدد • ۲۴۰٬۰۰۰ تومان', image: 'products/portrait-pistachio.png', qty: 1 },
-    { name: 'کروسان کره‌ای', meta: '۲ عدد • ۲۴۰٬۰۰۰ تومان', image: 'products/thumb-croissant.png', qty: 2 },
+    { name: 'کروسان • کره‌ای', meta: '۲ عدد • ۲۴۰٬۰۰۰ تومان', image: 'products/thumb-croissant.png', qty: 2 },
   ],
   count: 3,
   total: '۵۴۰٬۰۰۰ تومان',
@@ -67,7 +67,7 @@ export function placeOrder(
 ): Order {
   const now = new Date();
   const order: Order = {
-    number: `CH-${String(1000 + Math.floor(Math.random() * 9000)).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d])}`,
+    number: `CH-${1000 + Math.floor(Math.random() * 9000)}`,
     sample: false,
     items: lines.map((l) => ({
       name: l.product.name,
@@ -105,7 +105,12 @@ export function getLastOrder(): Order {
   if (lastOrderCache) return lastOrderCache;
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return (lastOrderCache = JSON.parse(raw) as Order);
+    if (raw) {
+      const saved = JSON.parse(raw) as Order;
+      // orders saved before the change had Persian digits: «CH-۳۴۴۹» → «CH-3449»
+      saved.number = saved.number.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+      return (lastOrderCache = saved);
+    }
   } catch {
     /* ignore */
   }
