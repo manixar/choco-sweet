@@ -24,28 +24,45 @@
 }
 
 /* ---------- Conveyor ---------- */
+/* A real scroll row: it slides by itself (useDragScroll), a finger swipes it,
+   a mouse drags it. The scrollbar is hidden; the plates are the handle. */
 .belt {
   direction: ltr;
   padding: 18px 0 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-x pan-y;
   mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+.belt::-webkit-scrollbar {
+  display: none;
+}
+
+.belt[data-dragging] {
+  cursor: grabbing;
+}
+
+/* while dragged, the plates lean a little, like they're on a moving belt */
+.belt[data-dragging] .plate {
+  transform: rotate(-3deg) scale(0.97);
 }
 
 .track {
   display: flex;
   gap: 26px;
   width: max-content;
-  animation: slide calc(var(--items) * 3.2s) linear infinite;
+  /* the gap after the last plate keeps both halves exactly the same width */
+  padding-inline-end: 26px;
 }
 
-.shelf:hover .track {
-  animation-play-state: paused;
-}
-
-@keyframes slide {
-  to {
-    transform: translateX(-50%);
-  }
+.plate img {
+  pointer-events: none;
 }
 
 .plate {

@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom';
+import { BUSINESS } from '../../data/business';
+import { INFO_PAGES } from '../../pages/Info/content';
 import type { ReactNode } from 'react';
 import { Header } from './Header';
 import { asset } from '../../lib/format';
@@ -36,12 +39,27 @@ export function PageShell({
 export function ServiceFooter() {
   return (
     <footer className={s.footer}>
-      <div className={s.promises}>
-        <span className={s.promiseAccent}>تازه از فر چوکوبار</span>
-        <span>ارسال زمان‌بندی‌شده در تهران</span>
-        <span>بسته‌بندی محافظ تازگی</span>
+      <div className={s.footerTop}>
+        <div className={s.promises}>
+          <span className={s.promiseAccent}>تازه از فر چوکوبار</span>
+          <span>ارسال زمان‌بندی‌شده در تهران</span>
+          <span>بسته‌بندی محافظ تازگی</span>
+        </div>
+        <span className={s.signature}>هزار لایه ظرافت، یک لحظه لذت</span>
       </div>
-      <span className={s.signature}>هزار لایه ظرافت، یک لحظه لذت</span>
+      <div className={s.footerBottom}>
+        <nav className={s.footerLinks} aria-label="راهنمای خرید">
+          {INFO_PAGES.map((p) => (
+            <Link key={p.id} to={p.path}>
+              {p.label}
+            </Link>
+          ))}
+        </nav>
+        {BUSINESS.enamadHtml && (
+          // the badge code from enamad.ir, pasted into data/business.ts
+          <div className={s.trust} dangerouslySetInnerHTML={{ __html: BUSINESS.enamadHtml }} />
+        )}
+      </div>
     </footer>
   );
 }

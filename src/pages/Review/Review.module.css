@@ -161,3 +161,14 @@
   object-fit: contain;
   border-radius: 12px;
 }
+
+/* the server refused the order (shown under the summary card) */
+.orderError {
+  margin-top: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-field);
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  font-size: 13px;
+  line-height: 1.8;
+}

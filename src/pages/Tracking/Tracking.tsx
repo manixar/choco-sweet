@@ -1,7 +1,11 @@
 import { PageShell } from '../../components/layout/PageShell';
 import { Icon } from '../../components/ui/Icon';
 import { Action, PageIntro, ui } from '../../components/ui/ui';
-import { getLastOrder } from '../../data/order';
+import { useEffect, useState } from 'react';
+import { getLastOrder, STATUS_FA, type Order, type OrderStatus } from '../../data/order';
+import { hasApi } from '../../services/api';
+import { fetchOrder } from '../../services/orders';
+import { useAuth } from '../../state/auth';
 import { faNumber } from '../../lib/format';
 import { asset } from '../../lib/format';
 import l from '../../styles/checkout-layout.module.css';
@@ -9,17 +13,59 @@ import s from './Tracking.module.css';
 
 type MilestoneState = 'done' | 'current' | 'pending';
 
-const milestones = (paidAt: string): { title: string; time: string; state: MilestoneState; icon: string }[] => [
-  { title: 'ثبت و پرداخت سفارش', time: paidAt, state: 'done', icon: 'icons/check-16-dark.svg' },
-  { title: 'پخت و بسته‌بندی تازه', time: 'در روز تحویل، چند ساعت پیش از ارسال', state: 'current', icon: 'icons/croissant.svg' },
-  { title: 'در مسیر شما', time: 'با پیامک خبرت می‌کنیم', state: 'pending', icon: 'icons/truck-16-accent.svg' },
-  { title: 'تحویل درِ خانه', time: 'در بازهٔ انتخابی شما', state: 'pending', icon: 'icons/package-check.svg' },
-];
+/** Which step is happening now; demo orders sit on «baking». */
+const STEP: Record<OrderStatus, number> = {
+  awaiting_payment: 0,
+  paid: 1,
+  baking: 1,
+  ready_for_pickup: 2,
+  out_for_delivery: 2,
+  delivered: 4,
+  cancelled: -1,
+};
+
+const milestones = (o: Order): { title: string; time: string; state: MilestoneState; icon: string }[] => {
+  const now = o.status ? STEP[o.status] : 1;
+  const state = (i: number): MilestoneState => (now === -1 ? 'pending' : i < now ? 'done' : i === now ? 'current' : 'pending');
+  const pickup = o.status === 'ready_for_pickup';
+  return [
+    { title: 'ثبت و پرداخت سفارش', time: o.status === 'awaiting_payment' ? 'در انتظار پرداخت' : o.paidAt, state: state(0), icon: 'icons/check-16-dark.svg' },
+    { title: 'پخت و بسته‌بندی تازه', time: 'در روز تحویل، چند ساعت پیش از ارسال', state: state(1), icon: 'icons/croissant.svg' },
+    { title: pickup ? 'آمادهٔ تحویل در کارگاه' : 'در مسیر شما', time: 'با پیامک خبرت می‌کنیم', state: state(2), icon: 'icons/truck-16-accent.svg' },
+    { title: pickup ? 'تحویل حضوری' : 'تحویل درِ خانه', time: 'در بازهٔ انتخابی شما', state: state(3), icon: 'icons/package-check.svg' },
+  ];
+};
 const ORDER_STEPS = true;
 
 export default function Tracking() {
-  const o = getLastOrder();
-  const MILESTONES = milestones(o.paidAt);
+  const [o, setOrder] = useState<Order>(getLastOrder);
+  const { session } = useAuth();
+  const token = session?.token;
+
+  // real mode: ask the server for the latest status, and again every minute while the page is open
+  useEffect(() => {
+    if (!hasApi || o.sample || !token || token.startsWith('demo-')) return;
+    let alive = true;
+    const refresh = () =>
+      fetchOrder(o.number, token, getLastOrder())
+        .then((fresh) => alive && setOrder(fresh))
+        .catch(() => undefined);
+    void refresh();
+    const timer = window.setInterval(refresh, 60_000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [o.number, o.sample, token]);
+
+  const MILESTONES = milestones(o);
+  const statusLine = o.sample
+    ? 'این یک سفارش نمونه است'
+    : o.status === 'cancelled'
+      ? 'این سفارش لغو شد'
+      : o.status
+        ? `وضعیت سفارش: ${STATUS_FA[o.status]}`
+        : 'سفارش شما ثبت شد و در صف پخت است';
   return (
     <PageShell>
       <div className={l.grid}>
@@ -40,7 +86,7 @@ export default function Tracking() {
         <div className={`${l.fullRow} ${s.banner}`} role="status">
           <p className={s.status}>
             <Icon src="icons/live-dot.svg" size={6} className={s.live} />
-            {o.sample ? 'این یک سفارش نمونه است' : 'سفارش شما ثبت شد و در صف پخت است'}
+            {statusLine}
           </p>
           <p className={s.disclaimer}>{o.sample ? 'هنوز سفارشی ثبت نکرده‌اید؛ اولین جعبه‌تان را بچینید.' : 'هر مرحله را با پیامک هم به شما خبر می‌دهیم.'}</p>
         </div>
@@ -127,7 +173,7 @@ export default function Tracking() {
           </div>
           <div className={`${s.stack} ${s.contents}`}>
             <p className={s.strong}>{o.items.map((it) => `${faNumber(it.qty)} ${it.name}`).join(' + ')}</p>
-            <p className={s.small}>۱ جعبه محافظ • ۳ شیرینی</p>
+            <p className={s.small}>۱ جعبه محافظ • {faNumber(o.count)} شیرینی</p>
           </div>
           <div className={ui.divider} />
           <div className={`${s.stack} ${s.recipient}`}>
@@ -137,7 +183,7 @@ export default function Tracking() {
           </div>
           <div className={ui.divider} />
           <div className={s.paidRow}>
-            <p className={s.small}>پرداخت‌شده</p>
+            <p className={s.small}>{o.status === 'awaiting_payment' ? 'در انتظار پرداخت' : 'پرداخت‌شده'}</p>
             <p className={s.paidAmount}>{o.total}</p>
           </div>
         </section>

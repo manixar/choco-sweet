@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { PageShell } from '../../components/layout/PageShell';
 import { Icon } from '../../components/ui/Icon';
@@ -6,6 +6,7 @@ import { Action, ui } from '../../components/ui/ui';
 import { getProduct, products, type ProductStory } from '../../data/products';
 import { DEAL } from '../../lib/deal';
 import { useBuy } from '../../state/location';
+import { loadDetail } from '../../services/catalog';
 import { asset, faIndex, toman } from '../../lib/format';
 import s from './Product.module.css';
 
@@ -34,6 +35,11 @@ export default function Product() {
     product?.variants?.find((v) => v.id === product.defaultVariant) ??
     product?.variants?.[0];
   const buy = useBuy();
+
+  // options and their prices come from the server (no-op in demo mode)
+  useEffect(() => {
+    loadDetail(baseSlug).catch(() => undefined);
+  }, [baseSlug]);
   const [showLayers, setShowLayers] = useState(true);
   const { ref, scale } = useStageScale();
   const dockRef = useRef<HTMLElement>(null);

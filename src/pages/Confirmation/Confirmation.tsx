@@ -8,6 +8,7 @@ import s from './Confirmation.module.css';
 
 export default function Confirmation() {
   const o = getLastOrder();
+  const unpaid = o.status === 'awaiting_payment';
   return (
     <PageShell>
       <div className={s.grid}>
@@ -18,11 +19,17 @@ export default function Confirmation() {
                 <Icon src="icons/check-32.svg" size={32} />
               </span>
               <div className={s.statementCopy}>
-                <p className={s.eyebrow}>{o.sample ? 'نمونه سفارش • پرداخت موفق' : 'پرداخت موفق'}</p>
+                <p className={s.eyebrow}>
+                  {o.sample ? 'نمونه سفارش • پرداخت موفق' : unpaid ? 'سفارش ثبت شد • در انتظار پرداخت' : 'پرداخت موفق'}
+                </p>
                 <h1 className={s.title}>لحظهٔ شیرین شما ثبت شد.</h1>
               </div>
             </div>
-            <p className={s.lede}>ممنون از انتخاب چوکوبار؛ جعبه شما برای پخت و آماده‌سازی برنامه‌ریزی شد.</p>
+            <p className={s.lede}>
+              {unpaid
+                ? 'ممنون از انتخاب چوکوبار؛ سفارشت ثبت شد و بعد از پرداخت، برای پخت و آماده‌سازی برنامه‌ریزی می‌شه.'
+                : 'ممنون از انتخاب چوکوبار؛ جعبه شما برای پخت و آماده‌سازی برنامه‌ریزی شد.'}
+            </p>
           </header>
 
           <section className={`${ui.card} ${s.receipt}`} aria-label="جزئیات سفارش">
@@ -59,7 +66,9 @@ export default function Confirmation() {
               <p className={s.deliveryAddress}>
                 {o.recipient} • {o.address}
               </p>
-              <p className={s.deliveryType}>پیک محافظ تازگی • جعبه محافظ مخصوص شیرینی</p>
+              <p className={s.deliveryType}>
+                {o.address.startsWith('دریافت حضوری') ? 'دریافت حضوری' : 'پیک محافظ تازگی'} • جعبه محافظ مخصوص شیرینی
+              </p>
             </div>
           </section>
 

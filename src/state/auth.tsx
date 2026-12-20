@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Profile } from '../services/auth';
+import { logoutRemote, type Profile } from '../services/auth';
+import { hasApi, onUnauthorized } from '../services/api';
 
 interface Session {
   token: string;
@@ -25,7 +26,10 @@ const AuthContext = createContext<AuthValue | null>(null);
 function load(): Session | null {
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Session) : null;
+    const s = raw ? (JSON.parse(raw) as Session) : null;
+    // a login from demo mode is not valid on the real server
+    if (s && hasApi && s.token.startsWith('demo-')) return null;
+    return s;
   } catch {
     return null;
   }
@@ -44,6 +48,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       /* private mode */
     }
   }, [session]);
+
+  // the server said the token is no longer valid → log out here too
+  useEffect(() => onUnauthorized(() => setSession(null)), []);
 
   const ready = Boolean(session?.token && session.profile);
 
@@ -72,7 +79,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthValue>(
-    () => ({ session, ready, requireLogin, flowOpen, finishFlow, cancelFlow, logout: () => setSession(null) }),
+    () => ({ session, ready, requireLogin, flowOpen, finishFlow, cancelFlow, logout: () => {
+        if (session) void logoutRemote(session.token);
+        setSession(null);
+      } }),
     [session, ready, requireLogin, flowOpen, finishFlow, cancelFlow],
   );
 

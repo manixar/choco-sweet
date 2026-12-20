@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { cartSlug, getProduct, SHIPPING_FEE, type Product } from '../data/products';
 import type { DeliveryMethod } from './checkout';
 import { freeUnits } from '../lib/deal';
+import { useCatalogVersion } from '../services/catalog';
 
 export interface CartLine {
   product: Product;
@@ -88,6 +89,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const remove = useCallback((slug: string) => setItems((prev) => prev.filter((i) => i.slug !== slug)), []);
   const clear = useCallback(() => setItems([]), []);
 
+  // prices and options can arrive from the server after the page is drawn
+  const catalogVersion = useCatalogVersion();
+
   const value = useMemo<CartValue>(() => {
     const lines: CartLine[] = items
       .map((i) => ({ product: getProduct(i.slug)!, qty: i.qty }))
@@ -101,7 +105,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const shipping = lines.length && method === 'courier' ? SHIPPING_FEE : 0;
     const discount = lines.reduce((s, l) => s + l.free * l.product.price, 0);
     return { lines, count, subtotal, discount, shipping, total: subtotal - discount + shipping, add, setQty, remove, clear, method, setMethod };
-  }, [items, add, setQty, remove, clear, method, setMethod]);
+  }, [items, add, setQty, remove, clear, method, setMethod, catalogVersion]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

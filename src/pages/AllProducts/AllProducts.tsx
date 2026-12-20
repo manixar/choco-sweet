@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PageShell } from '../../components/layout/PageShell';
 import { products, type Product } from '../../data/products';
 import { SHELVES, shelvesWith, type Shelf } from '../../data/shelves';
 import { faNumber } from '../../lib/format';
+import { useDragScroll } from '../../lib/useDragScroll';
 import { FILTERS, ProductCard, matchesFilter, type Filter } from '../Collection/Collection';
 import c from '../Collection/Collection.module.css';
 import s from './AllProducts.module.css';
@@ -39,6 +40,16 @@ const norm = (t: string) =>
 /** How far below the top of the window a shelf heading stops (the sticky chip bar sits above it). */
 const STICKY_OFFSET = 96;
 
+/* The «swipe me» hint shows on phones until the visitor slides any row once. */
+const SWIPED_KEY = 'chocobar-swiped';
+const swipedBefore = () => {
+  try {
+    return localStorage.getItem(SWIPED_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
 export default function AllProducts() {
   const [params, setParams] = useSearchParams();
   const filter = isFilter(params.get('cat')) ? (params.get('cat') as Filter) : null;
@@ -46,6 +57,17 @@ export default function AllProducts() {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState<string>('all');
   const chipsRef = useRef<HTMLDivElement>(null);
+  useDragScroll(chipsRef);
+
+  const [swiped, setSwiped] = useState(swipedBefore);
+  const markSwiped = useCallback(() => {
+    setSwiped(true);
+    try {
+      localStorage.setItem(SWIPED_KEY, '1');
+    } catch {
+      /* private mode */
+    }
+  }, []);
 
   const q = norm(query);
   const flat = Boolean(q || filter); // search or an old filter link → one plain grid
@@ -209,7 +231,9 @@ export default function AllProducts() {
           )}
         </>
       ) : (
-        rows.map(({ shelf, items }) => <ShelfRow key={shelf.id} shelf={shelf} items={items} />)
+        rows.map(({ shelf, items }, i) => (
+          <ShelfRow key={shelf.id} shelf={shelf} items={items} hint={!swiped && i === 0} onSwiped={markSwiped} />
+        ))
       )}
     </PageShell>
   );
@@ -233,9 +257,12 @@ function ShelfChip(props: { label: string; icon: string; count: number; on: bool
 }
 
 /** One category: a heading and a row of cards that slides sideways. */
-function ShelfRow({ shelf, items }: { shelf: Shelf; items: Product[] }) {
+function ShelfRow(props: { shelf: Shelf; items: Product[]; hint: boolean; onSwiped: () => void }) {
+  const { shelf, items, hint, onSwiped } = props;
   const track = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ start: true, end: false });
+  const [active, setActive] = useState(0);
+  useDragScroll(track, { onUserScroll: onSwiped });
 
   // RTL: scrollLeft is 0 at the start (right) and goes negative towards the end (left).
   const measure = () => {
@@ -244,6 +271,7 @@ function ShelfRow({ shelf, items }: { shelf: Shelf; items: Product[] }) {
     const travelled = Math.abs(el.scrollLeft);
     const max = el.scrollWidth - el.clientWidth;
     setEdge({ start: travelled < 4, end: travelled > max - 4 });
+    setActive(max > 0 ? Math.round((travelled / max) * (items.length - 1)) : 0);
   };
 
   useEffect(() => {
@@ -275,10 +303,16 @@ function ShelfRow({ shelf, items }: { shelf: Shelf; items: Product[] }) {
         <div ref={track} className={s.track} onScroll={measure}>
           {items.map((p) => (
             <div key={p.slug} className={s.slot}>
-              <ProductCard product={p} />
+              <ProductCard product={p} compact />
             </div>
           ))}
         </div>
+        {hint && (
+          <div className={s.swipeHint} aria-hidden>
+            <span className={s.swipeFinger}>👆</span>
+            <span className={s.swipeText}>بکش ببین چی داریم!</span>
+          </div>
+        )}
         {!edge.start && (
           <button type="button" className={`${s.arrow} ${s.arrowStart}`} onClick={() => slide(false)} aria-label="قبلی">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
@@ -294,6 +328,15 @@ function ShelfRow({ shelf, items }: { shelf: Shelf; items: Product[] }) {
           </button>
         )}
       </div>
+
+      {/* phones: where you are in the row */}
+      {items.length > 1 && (
+        <div className={s.dots} aria-hidden>
+          {items.map((p, i) => (
+            <i key={p.slug} className={i === active ? s.dotOn : ''} />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

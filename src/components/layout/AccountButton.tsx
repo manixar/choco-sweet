@@ -18,7 +18,7 @@ export function AccountButton() {
   if (!ready) {
     return (
       <button className={s.button} onClick={() => requireLogin()}>
-        <span aria-hidden>👋</span> ورود
+        <span aria-hidden></span> ورود
       </button>
     );
   }

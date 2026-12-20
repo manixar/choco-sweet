@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { useDragScroll } from '../../lib/useDragScroll';
 import { products, type Product } from '../../data/products';
 import { asset, faNumber, toman } from '../../lib/format';
 import s from './MoreShelf.module.css';
@@ -17,13 +19,17 @@ type Props = {
  * home page, with a playful call to open the full collection.
  */
 export function MoreShelf({ shown, rest, filter }: Props) {
+  // slides by itself; a finger swipes it, a mouse drags it, both ways
+  const beltRef = useRef<HTMLDivElement>(null);
+  useDragScroll(beltRef, { autoplay: 34, loop: true });
+
   const shownSlugs = new Set(shown.map((p) => p.slug));
   // Prefer the unseen pastries of this filter; fall back to everything else.
   const belt = rest.length ? rest : products.filter((p) => !shownSlugs.has(p.slug));
   const total = rest.length || products.length;
 
   // Repeat so the conveyor is always wider than the screen, then double it
-  // for a seamless loop (the track slides exactly half its width).
+  // for a seamless loop (the position wraps at exactly half the width).
   const loop: Product[] = [];
   while (belt.length && loop.length < 14) loop.push(...belt);
   const track = [...loop, ...loop];
@@ -32,8 +38,8 @@ export function MoreShelf({ shown, rest, filter }: Props) {
 
   return (
     <section className={s.shelf} aria-labelledby="more-shelf-title">
-      <div className={s.belt} aria-hidden>
-        <div className={s.track} style={{ ['--items' as string]: loop.length }}>
+      <div ref={beltRef} className={s.belt} aria-hidden>
+        <div className={s.track}>
           {track.map((p, i) => (
             <Link
               key={`${p.slug}-${i}`}
@@ -41,8 +47,9 @@ export function MoreShelf({ shown, rest, filter }: Props) {
               className={s.plate}
               style={{ ['--i' as string]: i % 5 }}
               tabIndex={-1}
+              draggable={false}
             >
-              <img src={asset(p.images.thumb ?? p.images.portrait)} alt="" loading="lazy" />
+              <img src={asset(p.images.thumb ?? p.images.portrait)} alt="" loading="lazy" draggable={false} />
               <span className={s.tag}>{p.variants ? 'از ' : ''}{toman(p.price)}</span>
             </Link>
           ))}

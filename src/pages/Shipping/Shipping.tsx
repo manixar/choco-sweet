@@ -9,6 +9,8 @@ import { deliverySlots, loadShipping, saveShipping, type ShippingInfo } from '..
 import { formatMobile, isValidMobile, normalizeMobile, toEnDigits, toFaDigits } from '../../lib/persian';
 import { faNumber } from '../../lib/format';
 import { SHIPPING_FEE } from '../../data/products';
+import { hasApi } from '../../services/api';
+import { fetchSlots, type DeliverySlot } from '../../services/delivery';
 import l from '../../styles/checkout-layout.module.css';
 import s from './Shipping.module.css';
 
@@ -18,7 +20,10 @@ export default function Shipping() {
   const navigate = useNavigate();
   const { session } = useAuth();
   const { method, setMethod } = useCart();
-  const slots = useMemo(() => deliverySlots(), []);
+  /* Demo mode: windows made up in the browser. Real mode: windows from the server, with ids. */
+  const localSlots = useMemo<DeliverySlot[]>(() => deliverySlots().map((label) => ({ id: '', label, remaining: 1 })), []);
+  const [slots, setSlots] = useState<DeliverySlot[]>(hasApi ? [] : localSlots);
+  const [slotsState, setSlotsState] = useState<'loading' | 'ready' | 'error'>(hasApi ? 'loading' : 'ready');
   const formRef = useRef<HTMLFormElement>(null);
 
   const [info, setInfo] = useState<ShippingInfo>(() => {
@@ -30,11 +35,27 @@ export default function Shipping() {
       address: saved?.address ?? '',
       postalCode: saved?.postalCode ?? '',
       method,
-      slot: saved && slots.includes(saved.slot) ? saved.slot : slots[0] ?? '',
+      slot: hasApi ? '' : saved && localSlots.some((x) => x.label === saved.slot) ? saved.slot : localSlots[0]?.label ?? '',
+      slotId: hasApi ? saved?.slotId : undefined,
       note: saved?.note ?? '',
     };
   });
   const [errors, setErrors] = useState<Errors>({});
+
+  useEffect(() => {
+    if (!hasApi) return;
+    fetchSlots()
+      .then((list) => {
+        setSlots(list);
+        setSlotsState('ready');
+        // keep the window picked last time if it still has room
+        setInfo((i) => {
+          const pick = list.find((x) => x.id === i.slotId) ?? list[0];
+          return { ...i, slot: pick?.label ?? '', slotId: pick?.id };
+        });
+      })
+      .catch(() => setSlotsState('error'));
+  }, []);
 
   // Fill in what we know from the customer's account.
   const profile = session?.profile;
@@ -65,6 +86,13 @@ export default function Shipping() {
       if (pc && pc.length !== 10) e.postalCode = 'کد پستی ۱۰ رقمیه';
     }
     if (!info.slot) e.slot = 'یه بازهٔ تحویل انتخاب کن';
+    if (hasApi && !info.slotId)
+      e.slot =
+        slotsState === 'loading'
+          ? 'بازه‌های تحویل هنوز در راهه؛ یه لحظه صبر کن.'
+          : slotsState === 'error'
+            ? 'بازه‌های تحویل از سرور نیومد؛ صفحه رو دوباره باز کن.'
+            : 'فعلاً بازهٔ خالی برای تحویل نداریم.';
     setErrors(e);
     if (Object.keys(e).length) {
       window.setTimeout(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(), 0);
@@ -178,13 +206,27 @@ export default function Shipping() {
               <span className={s.label}>{pickup ? 'روز و ساعت دریافت *' : 'روز و بازهٔ تحویل *'}</span>
               <select
                 className={s.input}
-                value={info.slot}
-                onChange={(e) => set('slot', e.target.value)}
+                value={hasApi ? (info.slotId ?? '') : info.slot}
+                onChange={(e) => {
+                  const pick = slots.find((x) => (hasApi ? x.id : x.label) === e.target.value);
+                  set('slot', pick?.label ?? '');
+                  set('slotId', pick?.id || undefined);
+                }}
                 aria-invalid={Boolean(errors.slot)}
+                disabled={!slots.length}
               >
+                {!slots.length && (
+                  <option value="">
+                    {slotsState === 'loading'
+                      ? 'در حال گرفتن بازه‌های تحویل…'
+                      : slotsState === 'error'
+                        ? 'بازه‌ها از سرور نیومد'
+                        : 'فعلاً بازهٔ خالی نیست'}
+                  </option>
+                )}
                 {slots.map((slot) => (
-                  <option key={slot} value={slot}>
-                    {slot}
+                  <option key={slot.id || slot.label} value={hasApi ? slot.id : slot.label}>
+                    {slot.label}
                   </option>
                 ))}
               </select>

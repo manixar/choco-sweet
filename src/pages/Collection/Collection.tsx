@@ -125,7 +125,8 @@ export default function Collection() {
   );
 }
 
-export function ProductCard({ product }: { product: Product }) {
+/** `compact`: the smaller card used in sideways rows on phones */
+export function ProductCard({ product, compact = false }: { product: Product; compact?: boolean }) {
   const { add } = useCart();
   const { ensure } = useDeliveryLocation();
   /** «دونه‌ای» = 1 piece, «۴ عدد» = a pack of DEAL.buy */
@@ -137,10 +138,10 @@ export function ProductCard({ product }: { product: Product }) {
   const showPacks = !product.noDeal;
   const howMany = showPacks && pack === 'four' && fourOk ? DEAL.buy : 1;
   return (
-    <article className={s.card}>
+    <article className={`${s.card} ${compact ? s.cardCompact : ''}`}>
       <div className={s.stage}>
         <img src={asset('decor/stage-glow.svg')} alt="" className={s.glow} />
-        <img src={asset(product.images.portrait)} alt={product.name} className={s.portrait} />
+        <img src={asset(product.images.portrait)} alt={product.name} className={s.portrait} draggable={false} />
         <span className={s.number}>{faIndex(product.index)}</span>
         {product.badge && <span className={s.badge}>{product.badge}</span>}
         {stock !== undefined && (

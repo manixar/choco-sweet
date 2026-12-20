@@ -17,7 +17,30 @@ export interface Order {
   deliveryWindow: string;
   recipient: string;
   address: string;
+  /** server status (real mode): awaiting_payment, paid, baking, … */
+  status?: OrderStatus;
+  /** when each status was reached, newest last (real mode) */
+  events?: { status: OrderStatus; at: string; note?: string }[];
 }
+
+export type OrderStatus =
+  | 'awaiting_payment'
+  | 'paid'
+  | 'baking'
+  | 'ready_for_pickup'
+  | 'out_for_delivery'
+  | 'delivered'
+  | 'cancelled';
+
+export const STATUS_FA: Record<OrderStatus, string> = {
+  awaiting_payment: 'در انتظار پرداخت',
+  paid: 'پرداخت‌شده',
+  baking: 'در حال پخت',
+  ready_for_pickup: 'آمادهٔ تحویل حضوری',
+  out_for_delivery: 'در مسیر شما',
+  delivered: 'تحویل شد',
+  cancelled: 'لغو شد',
+};
 
 const toman = (n: number) => `${faNumber(n)} تومان`;
 
@@ -48,7 +71,7 @@ const PAYMENT_LABELS: Record<string, string> = {
 };
 
 const persianDate = (d: Date, opts: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat('fa-IR-u-ca-persian', opts).format(d);
+  new Intl.DateTimeFormat('fa-IR-u-ca-persian', { timeZone: 'Asia/Tehran', ...opts }).format(d);
 
 /** e.g. «شنبه ۳۰ آبان ۱۴۰۵» */
 const persianDay = (d: Date) => {
@@ -95,6 +118,21 @@ export function placeOrder(
     localStorage.setItem(KEY, JSON.stringify(order));
   } catch {
     /* private mode: the order still shows for this visit */
+  }
+  lastOrderCache = order;
+  return order;
+}
+
+/** «شنبه ۳۰ آذر ۱۴۰۵ • ساعت ۱۰:۱۵» */
+export const persianStamp = (d: Date) =>
+  `${persianDay(d)} • ساعت ${persianDate(d, { hour: '2-digit', minute: '2-digit', hour12: false })}`;
+
+/** Remember an order that the server created (see services/orders.ts). */
+export function rememberOrder(order: Order): Order {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(order));
+  } catch {
+    /* private mode */
   }
   lastOrderCache = order;
   return order;

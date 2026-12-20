@@ -755,3 +755,79 @@
 .badge:has(~ .stock) {
   top: 44px;
 }
+
+/* ── compact card: sideways rows on phones (AllProducts) ──
+   Narrower, so the next card peeks in and invites a swipe. */
+@media (max-width: 700px) {
+  .cardCompact {
+    min-height: 0;
+    padding-bottom: 12px;
+    border-radius: 24px;
+  }
+  .cardCompact .stage {
+    height: 118px;
+  }
+  .cardCompact .glow {
+    width: 200px;
+    height: 124px;
+  }
+  .cardCompact .portrait {
+    width: 190px;
+    height: 118px;
+  }
+  .cardCompact .number {
+    display: none;
+  }
+  .cardCompact .stock {
+    top: 10px;
+    inset-inline-start: 10px;
+    padding: 3px 8px;
+    font-size: 10px;
+    gap: 5px;
+  }
+  .cardCompact .stock i {
+    width: 6px;
+    height: 6px;
+  }
+  .cardCompact .stock ~ .badge,
+  .cardCompact .badge:has(~ .stock) {
+    top: 36px;
+    inset-inline-start: 12px;
+  }
+  .cardCompact .info {
+    gap: 8px;
+    padding: 2px 12px 0;
+  }
+  .cardCompact .title {
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* the two pack choices stack, one per line, so prices never squeeze */
+  .cardCompact .packs {
+    grid-template-columns: 1fr;
+    gap: 3px;
+    padding: 3px;
+    margin: 0 0 8px;
+    border-radius: 18px;
+  }
+  .cardCompact .pack {
+    justify-content: space-between;
+    padding: 5px 10px;
+  }
+  .cardCompact .packLabel {
+    font-size: 12px;
+  }
+  .cardCompact .packNumber b {
+    font-size: 15px;
+  }
+  .cardCompact .price {
+    font-size: 13px;
+  }
+  .cardCompact .buy {
+    height: 40px;
+    font-size: 14px;
+    margin-bottom: 0;
+  }
+}

@@ -5,6 +5,9 @@ import { Icon } from '../../components/ui/Icon';
 import { CheckoutProgress, OptionTile, OrderedPastry, OrderSummary, PageIntro, ui } from '../../components/ui/ui';
 import { useCart } from '../../state/cart';
 import { placeOrder } from '../../data/order';
+import { useAuth } from '../../state/auth';
+import { hasApi } from '../../services/api';
+import { submitOrder } from '../../services/orders';
 import { currentShipping } from '../../state/checkout';
 import { formatMobile } from '../../lib/persian';
 import { asset, faNumber, toman } from '../../lib/format';
@@ -16,6 +19,9 @@ export default function Review() {
   const { lines, subtotal, discount, shipping, total, clear } = useCart();
   const [payment, setPayment] = useState<'online' | 'wallet' | 'snappay'>('online');
   const [accepted, setAccepted] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const { session, requireLogin } = useAuth();
   const delivery = currentShipping();
   if (!delivery) return <Navigate to="/checkout/shipping" replace />;
 
@@ -119,14 +125,35 @@ export default function Review() {
 
         <div className={l.asideCol}>
           <OrderSummary
-            actionLabel="ثبت سفارش و پرداخت"
-            onAction={() => {
-              if (!accepted || !lines.length) return;
-              placeOrder(lines, { subtotal, shipping, total, discount }, payment, delivery);
-              clear();
-              navigate('/order/confirmed');
+            actionLabel={busy ? 'در حال ثبت سفارش…' : 'ثبت سفارش و پرداخت'}
+            onAction={async () => {
+              if (!accepted || !lines.length || busy) return;
+              setError('');
+              if (!hasApi) {
+                // demo mode: the order lives only in this browser
+                placeOrder(lines, { subtotal, shipping, total, discount }, payment, delivery);
+                clear();
+                navigate('/order/confirmed');
+                return;
+              }
+              if (!session?.token) return requireLogin();
+              setBusy(true);
+              try {
+                await submitOrder(lines, delivery, session.token);
+                clear();
+                navigate('/order/confirmed');
+              } catch (e) {
+                setError(e instanceof Error ? e.message : 'ثبت سفارش انجام نشد؛ دوباره امتحان کن.');
+              } finally {
+                setBusy(false);
+              }
             }}
           />
+          {error && (
+            <p className={s.orderError} role="alert">
+              {error}
+            </p>
+          )}
         </div>
       </div>
     </PageShell>

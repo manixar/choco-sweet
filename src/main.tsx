@@ -1,27 +1,39 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import App from './App';
-import { CartProvider } from './state/cart';
-import { AuthProvider } from './state/auth';
+import { hydrateCatalog } from './services/catalog';
 import { isStandalone, registerServiceWorker } from './pwa/pwa';
 import './styles/theme.css';
 import './styles/global.css';
-import {LocationProvider} from "./state/location";
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <CartProvider>
+/*
+ * Products come from the server when VITE_API_URL is set, so the site waits a moment
+ * for them (at most a few seconds) and only then loads the pages, which read the
+ * catalogue when they start. Without a server this is instant.
+ */
+async function start() {
+  await hydrateCatalog();
+  const [{ default: App }, { CartProvider }, { AuthProvider }, { LocationProvider }] = await Promise.all([
+    import('./App'),
+    import('./state/cart'),
+    import('./state/auth'),
+    import('./state/location'),
+  ]);
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <BrowserRouter>
+        <AuthProvider>
+          <CartProvider>
             <LocationProvider>
-          <App />
+              <App />
             </LocationProvider>
-        </CartProvider>
-      </AuthProvider>
-    </BrowserRouter>
-  </StrictMode>,
-);
+          </CartProvider>
+        </AuthProvider>
+      </BrowserRouter>
+    </StrictMode>,
+  );
+}
+void start();
 
 registerServiceWorker();
 

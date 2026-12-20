@@ -11,6 +11,8 @@ export interface ProductVariant {
   thumb?: string;
   /** Big floating photo on the product page for this option. */
   image?: string;
+  /** id of this option on the server (filled in by services/catalog.ts) */
+  apiId?: number;
 }
 
 export interface ProductStory {
@@ -22,6 +24,8 @@ export interface ProductStory {
 
 export interface Product {
   slug: string;
+  /** id on the server (filled in by services/catalog.ts); needed to place an order */
+  apiId?: number;
   index: number;
   name: string;
   titleLines: [string, string];

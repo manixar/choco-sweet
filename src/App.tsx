@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import Collection from './pages/Collection/Collection';
 import AllProducts from './pages/AllProducts/AllProducts';
 import Product from './pages/Product/Product';
@@ -8,6 +8,9 @@ import Shipping from './pages/Shipping/Shipping';
 import Review from './pages/Review/Review';
 import Confirmation from './pages/Confirmation/Confirmation';
 import Tracking from './pages/Tracking/Tracking';
+import InfoPage from './pages/Info/InfoPage';
+import NotFound from './pages/NotFound/NotFound';
+import { INFO_PAGES } from './pages/Info/content';
 import { Awning } from './components/layout/Awning';
 import { AuthFlow } from './components/auth/AuthFlow';
 import { CheckoutGate } from './components/layout/CheckoutGate';
@@ -15,6 +18,7 @@ import { PageMeta } from './components/layout/PageMeta';
 import { PwaUi } from './pwa/PwaUi';
 import { BoxDock } from './components/box/BoxDock';
 import { AppBar } from './components/layout/AppBar';
+import { useCatalogVersion } from './services/catalog';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -25,6 +29,8 @@ function ScrollToTop() {
 }
 
 export default function App() {
+  // redraw the pages when prices/options arrive from the server
+  useCatalogVersion();
   return (
     <>
       <ScrollToTop />
@@ -43,7 +49,10 @@ export default function App() {
         <Route path="/checkout/review" element={<CheckoutGate><Review /></CheckoutGate>} />
         <Route path="/order/confirmed" element={<Confirmation />} />
         <Route path="/order/tracking" element={<Tracking />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {INFO_PAGES.map((p) => (
+          <Route key={p.id} path={p.path} element={<InfoPage id={p.id} />} />
+        ))}
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </>
   );

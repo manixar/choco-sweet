@@ -148,9 +148,7 @@ function PhoneStep({ initial, onSent }: { initial: string; onSent: (mobile: stri
 
       <label className={`${s.phoneField} ${error ? s.invalid : ''}`}>
         <span className="visually-hidden">شماره موبایل</span>
-        <span className={s.flag} aria-hidden>
-          📱
-        </span>
+
         <input
           ref={input}
           dir="ltr"

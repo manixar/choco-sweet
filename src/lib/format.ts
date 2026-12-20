@@ -11,4 +11,6 @@ export const faIndex = (n: number) =>
   new Intl.NumberFormat('fa-IR', { minimumIntegerDigits: 2, useGrouping: false }).format(n);
 
 /** Public asset path (files downloaded by `npm run assets`). */
-export const asset = (path: string) => `${import.meta.env.BASE_URL}assets/${path}`;
+/** A file in public/assets, or a full address (server images) as-is. */
+export const asset = (path: string) =>
+  /^(https?:)?\/\//.test(path) || path.startsWith('data:') ? path : `${import.meta.env.BASE_URL}assets/${path}`;

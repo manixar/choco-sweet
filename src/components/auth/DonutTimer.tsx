@@ -3,7 +3,11 @@ import s from './DonutTimer.module.css';
 
 /* The OTP countdown told as a tiny bakery story:
    mix → knead → shape → bake → ready → chocolate glaze.
-   `remaining` / `total` are seconds; the scene follows the progress. */
+   `remaining` / `total` are seconds. The story plays in STORY_SECONDS (much
+   shorter than the code's life, so people see the donut finished); the bar
+   and the clock still follow the real countdown. */
+
+const STORY_SECONDS = 30;
 
 const STAGES = [
   { until: 0.18, key: 'mix', text: 'دارم خمیرشو هم می‌زنم…' },
@@ -23,12 +27,14 @@ const mix = (t: number) => {
 const shade = (rgb: string, k: number) => rgb.replace(/\d+/g, (v) => String(Math.round(Number(v) * k)));
 
 export function DonutTimer({ remaining, total }: { remaining: number; total: number }) {
-  const p = Math.min(1, Math.max(0, 1 - remaining / total));
-  const done = remaining <= 0;
-  const idx = done ? STAGES.length - 1 : STAGES.findIndex((st) => p < st.until);
+  const p = Math.min(1, Math.max(0, 1 - remaining / total)); // the code's life, for the bar
+  const expired = remaining <= 0;
+  const story = Math.min(1, Math.max(0, (total - remaining) / Math.min(STORY_SECONDS, total)));
+  const done = expired || story >= 1; // the donut is finished
+  const idx = done ? STAGES.length - 1 : STAGES.findIndex((st) => story < st.until);
   const stage = STAGES[idx];
   const from = idx === 0 ? 0 : STAGES[idx - 1].until;
-  const local = done ? 1 : Math.min(1, (p - from) / (stage.until - from)); // progress inside this stage
+  const local = done ? 1 : Math.min(1, (story - from) / (stage.until - from)); // progress inside this stage
 
   const mm = Math.floor(Math.max(0, remaining) / 60);
   const ss = Math.max(0, remaining) % 60;
@@ -53,14 +59,14 @@ export function DonutTimer({ remaining, total }: { remaining: number; total: num
       </div>
 
       <p className={s.caption} aria-live="polite">
-        {done ? 'دونات آماده شد، ولی کد منقضی شد! 😅' : stage.text}
+        {expired ? 'دونات آماده شد، ولی کد منقضی شد! 😅' : done ? 'دوناتت آماده‌ست! 🍩 حالا نوبت کده…' : stage.text}
       </p>
 
       <div className={s.bar} aria-hidden>
         <span style={{ width: `${p * 100}%` }} />
       </div>
       <p className={s.clock}>
-        {done ? (
+        {expired ? (
           'زمان کد تموم شد'
         ) : (
           <>

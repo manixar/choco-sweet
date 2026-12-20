@@ -11,6 +11,8 @@ export interface ShippingInfo {
   method: DeliveryMethod;
   /** human label, e.g. «فردا، ۱ آذر • ساعت ۱۰ تا ۱۲» */
   slot: string;
+  /** the window's id on the server (real mode only) */
+  slotId?: string;
   note: string;
 }
 

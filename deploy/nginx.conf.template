@@ -1,0 +1,54 @@
+# Chocobar site (Nginx). The Docker image fills ${API_UPSTREAM} from the environment.
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # --- compression ---
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml application/manifest+json;
+    gzip_min_length 1024;
+
+    # --- safety headers ---
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header X-Frame-Options SAMEORIGIN always;
+    add_header Permissions-Policy "geolocation=(self), camera=(), microphone=()" always;
+
+    # --- the API behind the same address: no CORS needed (build with VITE_API_URL=/) ---
+    location /api/ {
+        proxy_pass ${API_UPSTREAM};
+        proxy_set_header Host $proxy_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 30s;
+    }
+    location /media/ {
+        proxy_pass ${API_UPSTREAM};
+        proxy_set_header Host $proxy_host;
+        expires 7d;
+    }
+
+    # --- built files have a hash in their name: cache for a year ---
+    location /assets/ {
+        try_files $uri =404;
+        expires 1y;
+        add_header Cache-Control "public, immutable" always;
+    }
+
+    # --- must always be fresh, or phones keep an old version ---
+    location = /sw.js {
+        add_header Cache-Control "no-cache" always;
+        try_files $uri =404;
+    }
+    location = /index.html {
+        add_header Cache-Control "no-cache" always;
+    }
+
+    # --- every page address opens the app (it is a single-page app) ---
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

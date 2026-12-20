@@ -56,12 +56,50 @@
 
 .footer {
   margin-top: auto;
-  height: 28px;
+  padding-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.footerTop {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
-  white-space: nowrap;
+}
+
+.footerBottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--color-border);
+}
+
+.footerLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+.footerLinks a {
+  color: var(--color-muted);
+  font-size: 12px;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.footerLinks a:hover {
+  color: var(--color-accent);
+}
+
+/* Enamad badge */
+.trust img {
+  width: 72px;
+  height: auto;
 }
 
 .signature {
@@ -85,11 +123,13 @@
   }
   .footer {
     margin-top: 40px;
-    height: auto;
+    white-space: normal;
+  }
+  .footerTop,
+  .footerBottom {
     flex-direction: column;
     align-items: flex-start;
     gap: 12px;
-    white-space: normal;
   }
   .promises {
     flex-wrap: wrap;
