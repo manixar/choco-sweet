@@ -2,14 +2,18 @@ import { PageShell } from '../../components/layout/PageShell';
 import { Icon } from '../../components/ui/Icon';
 import { Action, PageIntro, ui } from '../../components/ui/ui';
 import { useEffect, useState } from 'react';
-import { getLastOrder, STATUS_FA, type Order, type OrderStatus } from '../../data/order';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { getLastOrder, persianStamp, STATUS_FA, type Order, type OrderStatus } from '../../data/order';
 import { hasApi } from '../../services/api';
-import { fetchOrder } from '../../services/orders';
+import { fetchOrder, fetchOrders, fetchTracked, type Tracked } from '../../services/orders';
+import { BUSINESS } from '../../data/business';
+import TrackMap from './TrackMap';
 import { useAuth } from '../../state/auth';
 import { faNumber } from '../../lib/format';
 import { asset } from '../../lib/format';
 import l from '../../styles/checkout-layout.module.css';
 import s from './Tracking.module.css';
+import { TEXTS, fill } from '../../data/texts';
 
 type MilestoneState = 'done' | 'current' | 'pending';
 
@@ -27,59 +31,115 @@ const STEP: Record<OrderStatus, number> = {
 const milestones = (o: Order): { title: string; time: string; state: MilestoneState; icon: string }[] => {
   const now = o.status ? STEP[o.status] : 1;
   const state = (i: number): MilestoneState => (now === -1 ? 'pending' : i < now ? 'done' : i === now ? 'current' : 'pending');
-  const pickup = o.status === 'ready_for_pickup';
+  const pickup = o.pickup || o.status === 'ready_for_pickup';
+  /** when a stage was really reached, else what to expect */
+  const at = (i: number, later: string) => {
+    const e = o.events?.filter((x) => STEP[x.status] === i || (i === 3 && x.status === 'delivered')).pop();
+    return e?.at && i <= now ? persianStamp(new Date(e.at)) : later;
+  };
   return [
-    { title: 'ثبت و پرداخت سفارش', time: o.status === 'awaiting_payment' ? 'در انتظار پرداخت' : o.paidAt, state: state(0), icon: 'icons/check-16-dark.svg' },
-    { title: 'پخت و بسته‌بندی تازه', time: 'در روز تحویل، چند ساعت پیش از ارسال', state: state(1), icon: 'icons/croissant.svg' },
-    { title: pickup ? 'آمادهٔ تحویل در کارگاه' : 'در مسیر شما', time: 'با پیامک خبرت می‌کنیم', state: state(2), icon: 'icons/truck-16-accent.svg' },
-    { title: pickup ? 'تحویل حضوری' : 'تحویل درِ خانه', time: 'در بازهٔ انتخابی شما', state: state(3), icon: 'icons/package-check.svg' },
+    { title: TEXTS.track_step_1, time: o.status === 'awaiting_payment' ? STATUS_FA.awaiting_payment : o.paidAt, state: state(0), icon: 'icons/check-16-dark.svg' },
+    { title: TEXTS.track_step_2, time: at(1, TEXTS.track_step_2_note), state: state(1), icon: 'icons/croissant.svg' },
+    { title: pickup ? TEXTS.track_step_3_pickup : TEXTS.track_step_3, time: at(2, TEXTS.track_step_3_note), state: state(2), icon: 'icons/truck-16-accent.svg' },
+    { title: pickup ? TEXTS.track_step_4_pickup : TEXTS.track_step_4, time: at(3, TEXTS.track_step_4_note), state: state(3), icon: 'icons/package-check.svg' },
   ];
 };
-const ORDER_STEPS = true;
 
 export default function Tracking() {
   const [o, setOrder] = useState<Order>(getLastOrder);
+  const [params] = useSearchParams();
   const { session } = useAuth();
   const token = session?.token;
+  const { number: linkNumber, code } = useParams();
+  /* Which order: the one in the address (?order=CH-1001), else the last one bought on this device.
+     Orders without a status were made in demo mode and do not exist on the server. */
+  const wanted = params.get('order') ?? (o.sample || !o.status ? '' : o.number);
+  const [error, setError] = useState('');
+  /* The link of the SMS (/t/CH-1001/…) needs no login; the last order of this device has the same link. */
+  const link = code ? `${linkNumber}/${code}` : !token && !params.get('order') ? o.track : undefined;
+  const [place, setPlace] = useState<(Omit<Tracked, 'order'> & { track: string }) | null>(null);
 
-  // real mode: ask the server for the latest status, and again every minute while the page is open
+  // by link: the whole page. Otherwise only the map; the rest comes from the customer's own order below
+  const track = link ?? (o.sample ? undefined : o.track);
   useEffect(() => {
-    if (!hasApi || o.sample || !token || token.startsWith('demo-')) return;
+    if (!hasApi || !track) return;
     let alive = true;
-    const refresh = () =>
-      fetchOrder(o.number, token, getLastOrder())
-        .then((fresh) => alive && setOrder(fresh))
-        .catch(() => undefined);
+    const refresh = async () => {
+      try {
+        const { order, ...rest } = await fetchTracked(track);
+        if (!alive) return;
+        setPlace((was) => (was?.track === track && was.shop.join() === rest.shop.join() ? was : { ...rest, track }));
+        if (!link) return;
+        setOrder((was) => (was.number === order.number && was.total ? { ...order, total: was.total, address: was.address, recipient: was.recipient, deliveryWindow: was.deliveryWindow } : order));
+        setError('');
+      } catch (e) {
+        if (alive && link) setError(e instanceof Error ? e.message : TEXTS.track_error);
+      }
+    };
     void refresh();
-    const timer = window.setInterval(refresh, 60_000);
+    const timer = link ? window.setInterval(refresh, 30_000) : 0;
     return () => {
       alive = false;
       window.clearInterval(timer);
     };
-  }, [o.number, o.sample, token]);
+  }, [track, link]);
+
+  // real mode: ask the server for the latest status, and again every half minute while the page is open
+  useEffect(() => {
+    if (link || !hasApi || !token || token.startsWith('demo-')) return;
+    let alive = true;
+    const refresh = async () => {
+      try {
+        const fresh = wanted ? await fetchOrder(wanted, token, getLastOrder()) : (await fetchOrders(token))[0];
+        if (!alive) return;
+        if (fresh) setOrder(fresh);
+        setError('');
+      } catch (e) {
+        if (alive) setError(e instanceof Error ? e.message : TEXTS.track_error);
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, 30_000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [wanted, token, link]);
+
+  // a link nobody made (or a dead one): never somebody else's order or the sample
+  if (code && o.number !== linkNumber)
+    return (
+      <PageShell>
+        <div className={l.intro}>
+          <PageIntro eyebrow={fill(TEXTS.track_eyebrow, { شماره: linkNumber ?? '' })} title={error || TEXTS.acc_orders_loading} copy="" />
+        </div>
+      </PageShell>
+    );
 
   const MILESTONES = milestones(o);
-  const statusLine = o.sample
+  const statusLine = error
+    ? fill(TEXTS.track_stale, { خطا: error })
+    : o.sample
     ? 'این یک سفارش نمونه است'
     : o.status === 'cancelled'
-      ? 'این سفارش لغو شد'
+      ? TEXTS.track_cancelled
       : o.status
-        ? `وضعیت سفارش: ${STATUS_FA[o.status]}`
+        ? fill(TEXTS.track_status, { وضعیت: STATUS_FA[o.status] })
         : 'سفارش شما ثبت شد و در صف پخت است';
   return (
     <PageShell>
       <div className={l.grid}>
         <div className={l.intro} style={{ gridRow: 1 }}>
           <PageIntro
-            eyebrow={o.sample ? `نمونه سفارش • ${o.number}` : `سفارش ${o.number}`}
-            title="لذت، در مسیر شماست."
-            copy="از آخرین لایهٔ خمیر تا زنگ در؛ مسیر جعبه‌تان را اینجا ببینید."
+            eyebrow={o.sample ? `نمونه سفارش • ${o.number}` : fill(TEXTS.track_eyebrow, { شماره: o.number })}
+            title={TEXTS.track_title}
+            copy={TEXTS.track_copy}
           />
         </div>
         <div className={s.arrival}>
           <Icon src="icons/clock.svg" size={30} />
           <div className={s.arrivalInfo}>
-            <p className={s.arrivalLabel}>بازهٔ تحویل</p>
+            <p className={s.arrivalLabel}>{TEXTS.track_window}</p>
             <p className={s.arrivalTime}>{o.deliveryWindow || '—'}</p>
           </div>
         </div>
@@ -88,7 +148,7 @@ export default function Tracking() {
             <Icon src="icons/live-dot.svg" size={6} className={s.live} />
             {statusLine}
           </p>
-          <p className={s.disclaimer}>{o.sample ? 'هنوز سفارشی ثبت نکرده‌اید؛ اولین جعبه‌تان را بچینید.' : 'هر مرحله را با پیامک هم به شما خبر می‌دهیم.'}</p>
+          <p className={s.disclaimer}>{o.sample ? TEXTS.track_none : TEXTS.track_sms}</p>
         </div>
       </div>
 
@@ -98,7 +158,7 @@ export default function Tracking() {
           <ol className={s.timeline}>
             <li>
               <h2 id="timeline-title" className={s.timelineTitle}>
-                مسیر سفارش
+                {TEXTS.track_path}
               </h2>
             </li>
             {MILESTONES.map((m, i) => (
@@ -130,12 +190,23 @@ export default function Tracking() {
 
         {/* Route + support (middle) */}
         <div className={s.middle}>
+          {place && place.track === track ? (
+            <section className={`${ui.card} ${s.mapCard}`} aria-label={TEXTS.track_map}>
+              <h2>{o.pickup ? TEXTS.track_step_3_pickup : TEXTS.track_map}</h2>
+              <TrackMap track={place.track} shop={place.shop} spot={place.spot} status={o.status} />
+              {o.pickup ? (
+                <a href={`https://www.google.com/maps/dir/?api=1&destination=${place.shop.join()}`} target="_blank" rel="noreferrer">{TEXTS.track_directions}</a>
+              ) : (
+                <p>{TEXTS.track_live_note}</p>
+              )}
+            </section>
+          ) : (
           <section className={`${ui.card} ${s.route}`} aria-label="مسیر ارسال">
             <img src={asset('decor/route-contour-4.svg')} alt="" className={`${s.routeLayer} ${s.c1}`} />
             <img src={asset('decor/route-contour-3.svg')} alt="" className={`${s.routeLayer} ${s.c2}`} />
             <img src={asset('decor/route-contour-2.svg')} alt="" className={`${s.routeLayer} ${s.c3}`} />
             <img src={asset('decor/route-contour-1.svg')} alt="" className={`${s.routeLayer} ${s.c4}`} />
-            <h2 className={s.routeTitle}>از کارگاه تا خانهٔ شما</h2>
+            <h2 className={s.routeTitle}>{TEXTS.track_map}</h2>
             <img src={asset('decor/route-planned.png')} alt="" width={300} height={147} className={s.planned} />
             <img src={asset('decor/route-completed.svg')} alt="" className={s.completed} />
             <span className={`${s.pin} ${s.bakery}`} title="کارگاه چوکوبار">
@@ -147,21 +218,22 @@ export default function Tracking() {
             <span className={`${s.pin} ${s.home}`} title="مقصد">
               <Icon src="icons/house.svg" size={18} />
             </span>
-            <p className={s.routeNote}>نمای شماتیک مسیر • موقعیت واقعی پیک نیست</p>
+            <p className={s.routeNote}>{TEXTS.track_map_note}</p>
           </section>
+          )}
 
           <section className={`${ui.card} ${s.support}`}>
-            <p className={s.supportTitle}>برای تحویل، کنار شما هستیم.</p>
-            <Action icon="icons/message-circle.svg" variant="secondary" block>
-              گفت‌وگو با پشتیبانی
+            <p className={s.supportTitle}>{TEXTS.track_support}</p>
+            <Action icon="icons/message-circle.svg" variant="secondary" block to={BUSINESS.supportMobile || BUSINESS.phone ? undefined : '/contact'} onClick={() => { const n = BUSINESS.supportMobile || BUSINESS.phone; if (n) window.location.href = `tel:${n}`; }}>
+              {TEXTS.track_support_button}
             </Action>
           </section>
         </div>
 
         {/* Shipment details (left) */}
-        <section className={`${ui.card} ${s.details}`} aria-label="مشخصات مرسوله">
+        <section className={`${ui.card} ${s.details}`} aria-label={TEXTS.track_parcel}>
           <div className={s.detailsHead}>
-            <h2 className={s.detailsTitle}>مشخصات مرسوله</h2>
+            <h2 className={s.detailsTitle}>{TEXTS.track_parcel}</h2>
             <p className={s.detailsNumber} dir="ltr">
               {o.number}
             </p>
@@ -173,19 +245,31 @@ export default function Tracking() {
           </div>
           <div className={`${s.stack} ${s.contents}`}>
             <p className={s.strong}>{o.items.map((it) => `${faNumber(it.qty)} ${it.name}`).join(' + ')}</p>
-            <p className={s.small}>۱ جعبه محافظ • {faNumber(o.count)} شیرینی</p>
+            <p className={s.small}>{fill(TEXTS.track_box, { تعداد: faNumber(o.count) })}</p>
           </div>
+          {o.status === 'delivered' && (
+            <div className={s.ask}>
+              <p className={s.strong}>{TEXTS.fb_ask}</p>
+              {[...new Map(o.items.filter((it) => it.slug).map((it) => [it.slug, it])).values()].map((it) => (
+                <Link key={it.slug} to={`/product/${it.slug}#reviews`}>★ {it.name}</Link>
+              ))}
+            </div>
+          )}
           <div className={ui.divider} />
           <div className={`${s.stack} ${s.recipient}`}>
-            <p className={s.strong}>گیرنده: {o.recipient}</p>
+            <p className={s.strong}>{fill(TEXTS.track_recipient, { نام: o.recipient })}</p>
             <p className={s.address}>{o.address}</p>
             <p className={s.window}>{o.deliveryWindow}</p>
           </div>
-          <div className={ui.divider} />
-          <div className={s.paidRow}>
-            <p className={s.small}>{o.status === 'awaiting_payment' ? 'در انتظار پرداخت' : 'پرداخت‌شده'}</p>
-            <p className={s.paidAmount}>{o.total}</p>
-          </div>
+          {o.total && (
+            <>
+              <div className={ui.divider} />
+              <div className={s.paidRow}>
+                <p className={s.small}>{o.status === 'awaiting_payment' ? STATUS_FA.awaiting_payment : STATUS_FA.paid}</p>
+                <p className={s.paidAmount}>{o.total}</p>
+              </div>
+            </>
+          )}
         </section>
       </div>
     </PageShell>

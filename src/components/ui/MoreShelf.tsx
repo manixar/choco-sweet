@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useDragScroll } from '../../lib/useDragScroll';
 import { products, type Product } from '../../data/products';
+import { fill, TEXTS } from '../../data/site';
 import { asset, faNumber, toman } from '../../lib/format';
 import s from './MoreShelf.module.css';
 
@@ -63,18 +64,16 @@ export function MoreShelf({ shown, rest, filter }: Props) {
             <i />
             <i />
           </span>
-          تازه از فر رسیده
+          {TEXTS.more_kicker}
         </p>
         <h2 id="more-shelf-title" className={s.title}>
-          ویترین هنوز تموم نشده!
+          {TEXTS.more_title}
         </h2>
         <p className={s.lede}>
-          {rest.length
-            ? `${faNumber(total)} شیرینی دیگه پشت شیشه منتظرتن؛ یه سر بزن، شاید عاشق یکیشون شدی.`
-            : `کل ویترین ${faNumber(total)} شیرینی داره؛ بیا بقیه‌شون رو هم ببین.`}
+          {fill(rest.length ? TEXTS.more_lede : TEXTS.more_lede_all, { تعداد: faNumber(total) })}
         </p>
         <Link to={to} className={s.cta}>
-          دیدن همهٔ شیرینی‌ها
+          {TEXTS.more_cta}
           <span className={s.ctaArrow} aria-hidden>
             ←
           </span>

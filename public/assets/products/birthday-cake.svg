@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-85 15 570 380" width="1140" height="760" role="img" aria-label="کیک تولد">
+  <defs>
+    <linearGradient id="cream" x1="0" x2="1"><stop offset="0" stop-color="#f3dcc0"/><stop offset=".35" stop-color="#fff6e6"/><stop offset="1" stop-color="#e9cba6"/></linearGradient>
+    <linearGradient id="choco" x1="0" x2="1"><stop offset="0" stop-color="#4a261c"/><stop offset=".35" stop-color="#7a4431"/><stop offset="1" stop-color="#3b1f1a"/></linearGradient>
+    <linearGradient id="plate" x1="0" x2="1"><stop offset="0" stop-color="#e4d3bd"/><stop offset=".4" stop-color="#fffdf8"/><stop offset="1" stop-color="#d8c2a6"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#ffd977" stop-opacity=".85"/><stop offset="1" stop-color="#ffd977" stop-opacity="0"/></radialGradient>
+    <radialGradient id="berry" cx=".35" cy=".3"><stop offset="0" stop-color="#ef6a78"/><stop offset="1" stop-color="#a3243b"/></radialGradient>
+  </defs>
+  <ellipse cx="200" cy="352" rx="150" ry="16" fill="#3b1f1a" opacity=".13"/>
+  <ellipse cx="200" cy="334" rx="158" ry="24" fill="url(#plate)"/>
+  <path d="M72 228v88c0 18 57 30 128 30s128-12 128-30v-88z" fill="url(#cream)"/>
+  <path d="M72 270c0 18 57 30 128 30s128-12 128-30v16c0 18-57 30-128 30S72 304 72 286z" fill="#a3243b" opacity=".85"/>
+  <path d="M72 228c0-17 57-30 128-30s128 13 128 30v14c-6 16-18 14-22 2-6 26-26 24-32 4-8 22-28 22-34 4-8 28-30 28-38 2-8 20-28 20-36-2-6 22-28 24-34 2-6 12-26 10-32-12z" fill="url(#choco)"/>
+  <ellipse cx="200" cy="226" rx="128" ry="28" fill="#6b3a2a"/>
+  <path d="M122 158v58c0 12 35 21 78 21s78-9 78-21v-58z" fill="url(#cream)"/>
+  <path d="M122 158c0-12 35-21 78-21s78 9 78 21v12c-5 13-15 11-19 0-6 20-22 18-27 0-7 16-22 16-28 2-7 20-24 20-30 0-6 14-20 14-26 0-6 14-20 10-26-6-4 12-18 8-22-8z" fill="#a3243b"/>
+  <ellipse cx="200" cy="157" rx="78" ry="19" fill="#c23a53"/>
+  <g fill="url(#berry)"><circle cx="96" cy="222" r="13"/><circle cx="124" cy="235" r="13"/><circle cx="276" cy="235" r="13"/><circle cx="304" cy="222" r="13"/><circle cx="156" cy="243" r="12"/><circle cx="244" cy="243" r="12"/></g>
+  <g fill="#fff8ee"><circle cx="110" cy="229" r="7"/><circle cx="140" cy="241" r="7"/><circle cx="260" cy="241" r="7"/><circle cx="290" cy="229" r="7"/></g>
+  <g><rect x="158" y="96" width="10" height="60" rx="4" fill="#f6c42f"/><rect x="195" y="84" width="10" height="70" rx="4" fill="#fff8ee"/><rect x="232" y="96" width="10" height="60" rx="4" fill="#f6c42f"/>
+    <path d="M158 112l10-8v9l-10 8zM158 132l10-8v9l-10 8zM232 112l10-8v9l-10 8zM232 132l10-8v9l-10 8zM195 102l10-8v9l-10 8zM195 122l10-8v9l-10 8z" fill="#a3243b" opacity=".8"/></g>
+  <g fill="url(#glow)"><circle cx="163" cy="80" r="30"/><circle cx="200" cy="66" r="34"/><circle cx="237" cy="80" r="30"/></g>
+  <g fill="#f08a24"><path d="M163 62c9 12 9 27 0 30-9-3-9-18 0-30z"/><path d="M200 47c10 13 10 30 0 33-10-3-10-20 0-33z"/><path d="M237 62c9 12 9 27 0 30-9-3-9-18 0-30z"/></g>
+  <g fill="#fff3b8"><path d="M163 76c4 6 4 13 0 15-4-2-4-9 0-15z"/><path d="M200 62c5 7 5 15 0 17-5-2-5-10 0-17z"/><path d="M237 76c4 6 4 13 0 15-4-2-4-9 0-15z"/></g>
+</svg>

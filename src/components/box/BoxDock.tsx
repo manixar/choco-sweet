@@ -4,6 +4,7 @@ import { useCart } from '../../state/cart';
 import { asset, faNumber, toman } from '../../lib/format';
 import { PastryBox } from './PastryBox';
 import s from './BoxDock.module.css';
+import { TEXTS, fill } from '../../data/texts';
 
 // Where the last click happened — the flying pastry starts there.
 let lastPointer: { x: number; y: number } | null = null;
@@ -113,7 +114,7 @@ export function BoxDock() {
           )}
         </span>
         {count > 0 && <span className={s.count}>{faNumber(count)}</span>}
-        <span className={s.label}>جعبه من</span>
+        <span className={s.label}>{TEXTS.box_label}</span>
       </button>
 
       {open && (
@@ -130,10 +131,10 @@ export function BoxDock() {
             </button>
             <header className={s.head}>
               <h2 id="box-title" className={s.title}>
-                جعبه شیرینی‌ت 🎀
+                {TEXTS.box_title}
               </h2>
               <p className={s.sub}>
-                {count ? `${faNumber(count)} شیرینی، هرکدوم توی سلفون و روبان خودش` : 'هنوز چیزی توش نیست'}
+                {count ? fill(TEXTS.box_count, { تعداد: faNumber(count) }) : TEXTS.box_nothing}
               </p>
             </header>
 
@@ -141,25 +142,25 @@ export function BoxDock() {
 
             {undo && (
               <p className={s.undo} role="status">
-                <span>{undo.name} از جعبه دراومد </span>
-                <button onClick={restore}>برش گردون</button>
+                <span>{fill(TEXTS.box_removed, { محصول: undo.name })} </span>
+                <button onClick={restore}>{TEXTS.box_undo}</button>
               </p>
             )}
 
             <footer className={s.foot}>
               {count > 0 && (
                 <p className={s.total}>
-                  جمع جعبه: <strong>{toman(subtotal - discount)}</strong>
-                  {discount > 0 && <> • 🎁 {toman(discount)} مهمون ما</>}
+                  {TEXTS.box_sum} <strong>{toman(subtotal - discount)}</strong>
+                  {discount > 0 && <> • {fill(TEXTS.box_gift, { مبلغ: toman(discount) })}</>}
                 </p>
               )}
               <div className={s.buttons}>
                 <button className={s.ghost} onClick={() => setOpen(false)}>
-                  یه چیز دیگه هم بذارم
+                  {TEXTS.box_more}
                 </button>
                 {count > 0 && (
                   <Link to="/cart" className={s.go}>
-                    ببندیمش، بریم سبد خرید
+                    {TEXTS.box_go}
                   </Link>
                 )}
               </div>

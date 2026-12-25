@@ -2,6 +2,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useCart } from '../../state/cart';
 import { faNumber } from '../../lib/format';
 import s from './AppBar.module.css';
+import { TEXTS } from '../../data/texts';
 
 /** Ask the floating pastry box (BoxDock) to open its big view. */
 export const openBox = () => window.dispatchEvent(new Event('chocobar:open-box'));
@@ -25,19 +26,19 @@ export function AppBar() {
 
   return (
     <nav className={s.bar} aria-label="منوی برنامه">
-      <button className={s.item} onClick={back} disabled={!canGoBack} aria-label="برگشت">
+      <button className={s.item} onClick={back} disabled={!canGoBack} aria-label={TEXTS.app_back}>
         <svg viewBox="0 0 24 24" aria-hidden>
           {/* RTL: "back" points to the right */}
           <path d="M9 5l7 7-7 7" />
         </svg>
-        <span>برگشت</span>
+        <span>{TEXTS.app_back}</span>
       </button>
 
       <NavLink to="/" end className={({ isActive }) => `${s.item} ${isActive ? s.active : ''}`}>
         <svg viewBox="0 0 24 24" aria-hidden>
           <path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" />
         </svg>
-        <span>خانه</span>
+        <span>{TEXTS.app_home}</span>
       </NavLink>
 
       <NavLink to="/collection" className={({ isActive }) => `${s.item} ${isActive ? s.active : ''}`}>
@@ -47,7 +48,7 @@ export function AppBar() {
           <rect x="4" y="13" width="7" height="7" rx="2" />
           <rect x="13" y="13" width="7" height="7" rx="2" />
         </svg>
-        <span>ویترین</span>
+        <span>{TEXTS.app_all}</span>
       </NavLink>
 
       <button className={`${s.item} ${s.boxItem}`} onClick={openBox} aria-label={`جعبهٔ من، ${faNumber(count)} شیرینی`}>
@@ -55,7 +56,7 @@ export function AppBar() {
           <i />
         </span>
         {count > 0 && <b className={s.badge}>{faNumber(count)}</b>}
-        <span>جعبه</span>
+        <span>{TEXTS.app_box}</span>
       </button>
 
       <NavLink to="/order/tracking" className={({ isActive }) => `${s.item} ${isActive ? s.active : ''}`}>
@@ -64,7 +65,7 @@ export function AppBar() {
           <circle cx="7" cy="18" r="1.6" />
           <circle cx="17" cy="18" r="1.6" />
         </svg>
-        <span>سفارش</span>
+        <span>{TEXTS.app_order}</span>
       </NavLink>
     </nav>
   );

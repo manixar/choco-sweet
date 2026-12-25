@@ -1,0 +1,14 @@
+.map { height: 340px; direction: ltr; isolation: isolate; border-radius: 18px; overflow: hidden; background: var(--color-bg); }
+.pin { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--color-panel); border: 2px solid var(--color-accent); box-shadow: 0 6px 14px rgba(59, 31, 26, 0.28); }
+.active { animation: ping 2.2s ease-out infinite; }
+.moving { animation: flow 0.9s linear infinite; }
+@keyframes ping {
+  0% { box-shadow: 0 0 0 0 rgba(163, 36, 59, 0.5); }
+  70%, 100% { box-shadow: 0 0 0 16px rgba(163, 36, 59, 0); }
+}
+@keyframes flow {
+  to { stroke-dashoffset: -20; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .active, .moving { animation: none; }
+}

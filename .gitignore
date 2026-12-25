@@ -9,3 +9,10 @@ _transfer.tgz
 .trash/
 .tmp-*/
 *.tsbuildinfo
+
+# secrets and leftovers
+.env
+.env.*
+!.env.example
+*.zip
+.main_snapshot.tgz

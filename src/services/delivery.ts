@@ -1,6 +1,14 @@
 /* Delivery windows from the server: GET /api/v1/delivery-slots/ */
 
 import { api } from './api';
+import type { Quote, Rates } from '../lib/delivery';
+
+/** The shop's place and courier prices. */
+export const fetchRates = () => api<Rates>('/delivery-rates/');
+
+/** Distance by street to a place, and what each window's hour and weather do to the fee. */
+export const fetchQuote = (to: { lat: number; lng: number }) =>
+  api<Quote>('/delivery-quote/', { method: 'POST', body: { lat: to.lat, lng: to.lng } });
 
 interface ApiSlot {
   id: string;
@@ -15,6 +23,8 @@ export interface DeliverySlot {
   /** «فردا، ۱ دی • ساعت ۱۰ تا ۱۲» */
   label: string;
   remaining: number;
+  /** 2026-12-25 */
+  day?: string;
 }
 
 const TZ = 'Asia/Tehran';
@@ -35,6 +45,16 @@ export function slotLabel(startsAt: string, endsAt: string, now = new Date()): s
   return `${day}، ${date} • ساعت ${hour(a)} تا ${hour(b)}`;
 }
 
+/** An order only carries the window's id («2026-11-25T10» or «T10-25-11-2026») → the day and hour in words. */
+export function slotIdLabel(id: string): string {
+  const iso = /^(\d{4})-(\d{2})-(\d{2})T(\d{1,2})$/.exec(id);
+  const alt = /^T(\d{1,2})-(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(id);
+  const [y, m, d, h] = iso ? iso.slice(1).map(Number) : alt ? [alt[4], alt[3], alt[2], alt[1]].map(Number) : [];
+  if (!y) return id;
+  const noon = new Date(Date.UTC(y, m - 1, d, 9)); // mid-day in Tehran, so the date never shifts
+  return `${fa(noon, { weekday: 'long' })}، ${fa(noon, { day: 'numeric' })} ${fa(noon, { month: 'long' })} • از ساعت ${new Intl.NumberFormat('fa-IR').format(h)}`;
+}
+
 /** Windows that still have room, earliest first. */
 export async function fetchSlots(): Promise<DeliverySlot[]> {
   const rows = await api<ApiSlot[] | { results: ApiSlot[] }>('/delivery-slots/');
@@ -42,5 +62,5 @@ export async function fetchSlots(): Promise<DeliverySlot[]> {
   return list
     .filter((s) => s.remaining > 0 && new Date(s.ends_at).getTime() > Date.now())
     .sort((x, y) => x.starts_at.localeCompare(y.starts_at))
-    .map((s) => ({ id: s.id, label: slotLabel(s.starts_at, s.ends_at), remaining: s.remaining }));
+    .map((s) => ({ id: s.id, label: slotLabel(s.starts_at, s.ends_at), remaining: s.remaining, day: dayKey(new Date(s.starts_at)) }));
 }

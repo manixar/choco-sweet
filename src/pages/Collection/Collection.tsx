@@ -1,38 +1,37 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { PageShell } from '../../components/layout/PageShell';
 import { Icon } from '../../components/ui/Icon';
-import { products, type Category, type Product } from '../../data/products';
+import { categories, products, type Category, type Product } from '../../data/products';
 import { useCart } from '../../state/cart';
 import { useDeliveryLocation } from '../../state/location';
-import { DEAL } from '../../lib/deal';
+import { fill, GROUPS, HOME, TEXTS } from '../../data/site';
+import { dealFor } from '../../lib/deal';
 import { asset, faIndex, faNumber, toman } from '../../lib/format';
+import { BirthdayCard, BIRTHDAY_CATEGORY } from '../../components/birthday/BirthdayCard';
 import { MoreShelf } from '../../components/ui/MoreShelf';
 import s from './Collection.module.css';
 
-export type Filter = 'all' | Category | 'cafe';
+/** 'all', a category, or a group made in the admin panel (e.g. «سفارش کافه») */
+export type Filter = 'all' | Category;
 
-/** How many pastries the home page shows before the "see all" shelf. */
-const HOME_LIMIT = 6;
-
-/** Pastries floating in the hero showcase (main, back-left, front). */
-const HERO_PASTRIES = ['butter-croissant', 'pistachio-new-york-roll', 'pain-au-chocolat'];
-
-export const FILTERS: { id: Filter; label: string }[] = [
-  { id: 'all', label: `همه شیرینی‌ها • ${faNumber(products.length)}` },
-  { id: 'classic', label: 'کلاسیک' },
-  { id: 'chocolate', label: 'شکلاتی' },
-  { id: 'fruit', label: 'میوه‌ای' },
-  { id: 'cafe', label: 'سفارش کافه' },
+/** Built on every call, because categories and products can arrive from the server later. */
+export const getFilters = (): { id: Filter; label: string }[] => [
+  { id: 'all', label: `${TEXTS.filter_all} • ${faNumber(products.length)}` },
+  ...categories.filter((c) => products.some((p) => p.category === c.id)).map(({ id, label }) => ({ id, label })),
+  ...GROUPS.filter((g) => products.some((p) => g.slugs.includes(p.slug))).map(({ id, label }) => ({ id, label })),
 ];
 
 /** Does this product belong under the chosen filter chip? */
 export const matchesFilter = (p: Product, f: Filter) =>
-  f === 'all' ? true : f === 'cafe' ? Boolean(p.forCafe) : p.category === f;
+  f === 'all' || p.category === f || Boolean(GROUPS.find((g) => g.id === f)?.slugs.includes(p.slug));
 
 export default function Collection() {
   const [filter, setFilter] = useState<Filter>('all');
+  const navigate = useNavigate();
   const visible = products.filter((p) => matchesFilter(p, filter));
+  // the first look is short (its size is set in the admin panel); a chosen category shows all it has
+  const shown = filter === 'all' ? visible.slice(0, HOME.limit) : visible;
 
   return (
     <PageShell>
@@ -40,86 +39,89 @@ export default function Collection() {
         <div className={s.intro}>
           <p className={s.edition}>
             <span className={s.dot} aria-hidden />
-            کالکشن وینوازری ۲۰۲۶ • پخت محدود روزانه
+            {TEXTS.home_edition}
           </p>
           <h1 className={s.heading}>
-            {faNumber(products.length)} روایت
+            {fill(TEXTS.home_title_1, { تعداد: faNumber(products.length) })}
             <br />
-            از یک <em className={s.accentWord}>وسوسه</em>
+            {TEXTS.home_title_2} <em className={s.accentWord}>{TEXTS.home_title_accent}</em>
           </h1>
           <p className={s.lede}>
-            اینجا هر شیرینی داستان زندگی خودشو داره؛ از لایه اول تا آخرین خرده. جعبه دلخواهت را بساز.
+            {TEXTS.home_lede}
           </p>
 
           <ul className={s.perks} aria-label="ویژگی‌ها">
-            <li>
-              <span aria-hidden>🤲</span>دست‌ساز
-            </li>
-            <li>
-              <span aria-hidden>⏳</span>آرام‌تخمیر
-            </li>
-            <li>
-              <span aria-hidden>🔥</span>تازه از فر
-            </li>
+            {HOME.perks.map((p, i) => (
+              <li key={i}>
+                <span aria-hidden>{p.icon}</span>{p.text}
+              </li>
+            ))}
           </ul>
 
           <div className={s.ctaRow}>
             <a href="#pastries" className={s.cta}>
-              جعبه‌ات رو بچین
+              {TEXTS.home_cta}
               <span className={s.ctaArrow} aria-hidden>
                 ↓
               </span>
             </a>
             <p className={s.note}>
               <Icon src="icons/truck-16-accent.svg" size={16} />
-              ارسال با جعبه محافظ در بازه انتخابی شما
+              {TEXTS.home_note}
             </p>
           </div>
         </div>
 
         <div className={s.showcase} aria-hidden>
           <span className={s.plate} />
-          {HERO_PASTRIES.map((slug, i) => {
+          {HOME.hero.map((slug, i) => {
             const p = products.find((x) => x.slug === slug);
             return p ? <img key={slug} src={asset(p.images.floating ?? p.images.portrait)} alt="" className={s[`hero${i}`]} /> : null;
           })}
           <span className={s.sticker}>
             <strong>{faNumber(products.length)}</strong>
-            طعم تازه
+            {TEXTS.home_sticker}
           </span>
         </div>
       </section>
 
+      <BirthdayCard
+        onShowCakes={() => {
+          setFilter(BIRTHDAY_CATEGORY);
+          document.getElementById('pastries')?.scrollIntoView({ behavior: 'smooth' });
+        }}
+      />
+
       <div className={s.filters} id="pastries">
         <div className={s.categories} role="tablist" aria-label="دسته‌بندی">
-          {FILTERS.map((f) => (
+          {getFilters().map((f) => (
             <button
               key={f.id}
               role="tab"
               aria-selected={filter === f.id}
               className={`${s.filter} ${filter === f.id ? s.filterActive : ''}`}
-              onClick={() => setFilter(f.id)}
+              onClick={() => (f.id === 'all' ? navigate('/collection') : setFilter(f.id))}
             >
               {f.label}
             </button>
           ))}
         </div>
         <button className={s.sort}>
-          مرتب‌سازی: پیشنهاد چوکوبار
+          {TEXTS.sort_label} {TEXTS.sort_featured}
           <Icon src="icons/chevron-down.svg" size={16} />
         </button>
       </div>
 
       <div className={s.grid}>
-        {visible.slice(0, HOME_LIMIT).map((p) => (
+        {shown.map((p) => (
           <ProductCard key={p.slug} product={p} />
         ))}
       </div>
 
       <MoreShelf
-        shown={visible.slice(0, HOME_LIMIT)}
-        rest={visible.slice(HOME_LIMIT)}
-        filter={filter}
+        shown={shown}
+        rest={visible.slice(shown.length)}
+        filter="all"
       />
     </PageShell>
   );
@@ -129,14 +131,14 @@ export default function Collection() {
 export function ProductCard({ product, compact = false }: { product: Product; compact?: boolean }) {
   const { add } = useCart();
   const { ensure } = useDeliveryLocation();
-  /** «دونه‌ای» = 1 piece, «۴ عدد» = a pack of DEAL.buy */
+  /** «دونه‌ای» = 1 piece, «۴ عدد» = as many as the offer needs */
   const [pack, setPack] = useState<'one' | 'four'>('one');
   const stock = product.stock;
   const soldOut = stock === 0;
   const low = stock !== undefined && stock > 0 && stock <= 3;
-  const fourOk = stock === undefined || stock >= DEAL.buy;
-  const showPacks = !product.noDeal;
-  const howMany = showPacks && pack === 'four' && fourOk ? DEAL.buy : 1;
+  const deal = dealFor(product);
+  const fourOk = Boolean(deal) && (stock === undefined || stock >= deal!.buy);
+  const howMany = deal && pack === 'four' && fourOk ? deal.buy : 1;
   return (
     <article className={`${s.card} ${compact ? s.cardCompact : ''}`}>
       <div className={s.stage}>
@@ -147,7 +149,7 @@ export function ProductCard({ product, compact = false }: { product: Product; co
         {stock !== undefined && (
           <span className={`${s.stock} ${low ? s.stockLow : ''} ${soldOut ? s.stockOut : ''}`}>
             <i aria-hidden />
-            {soldOut ? 'امروز تموم شد' : low ? `فقط ${faNumber(stock)} تا مونده` : `موجودی: ${faNumber(stock)} عدد`}
+            {soldOut ? TEXTS.card_sold_out : low ? fill(TEXTS.card_low, { تعداد: faNumber(stock) }) : fill(TEXTS.card_stock, { تعداد: faNumber(stock) })}
           </span>
         )}
       </div>
@@ -161,7 +163,7 @@ export function ProductCard({ product, compact = false }: { product: Product; co
             product.name
           )}
         </h2>
-        {showPacks && (
+        {deal && (
           <div className={s.packs} role="radiogroup" aria-label="تعداد">
             <button
               type="button"
@@ -170,7 +172,7 @@ export function ProductCard({ product, compact = false }: { product: Product; co
               className={`${s.pack} ${pack === 'one' || !fourOk ? s.packOn : ''}`}
               onClick={() => setPack('one')}
             >
-              <span className={s.packLabel}>{product.variants?.some((v) => v.id === 'slice') ? 'اسلایسی' : 'دونه‌ای'}:</span>
+              <span className={s.packLabel}>{product.variants?.some((v) => v.id === 'slice') ? TEXTS.card_slice : TEXTS.card_one}:</span>
               <PackPrice value={product.price} />
             </button>
             <button
@@ -181,12 +183,12 @@ export function ProductCard({ product, compact = false }: { product: Product; co
               className={`${s.pack} ${pack === 'four' && fourOk ? s.packOn : ''}`}
               onClick={() => setPack('four')}
             >
-              <span className={s.packLabel}>{faNumber(DEAL.buy)} عدد:</span>
-              <PackPrice value={product.price * DEAL.pay} />
+              <span className={s.packLabel}>{faNumber(deal.buy)} عدد:</span>
+              <PackPrice value={product.price * deal.pay} />
             </button>
           </div>
         )}
-        {!showPacks && (
+        {!deal && (
           <div className={s.purchase}>
             <span className={s.price}>{toman(product.price)}</span>
           </div>
@@ -201,7 +203,7 @@ export function ProductCard({ product, compact = false }: { product: Product; co
             });
           }}
         >
-          {soldOut ? 'فردا دوباره می‌پزیم' : 'میخرمش'}
+          {soldOut ? TEXTS.sold_out_button : TEXTS.buy_button}
           {!soldOut && howMany > 1 && <span className={s.buyQty}>{faNumber(howMany)} تا</span>}
         </button>
       </div>

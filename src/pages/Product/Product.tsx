@@ -3,8 +3,10 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { PageShell } from '../../components/layout/PageShell';
 import { Icon } from '../../components/ui/Icon';
 import { Action, ui } from '../../components/ui/ui';
+import { Reviews } from '../../components/reviews/Reviews';
 import { getProduct, products, type ProductStory } from '../../data/products';
-import { DEAL } from '../../lib/deal';
+import { TEXTS } from '../../data/site';
+import { dealFor } from '../../lib/deal';
 import { useBuy } from '../../state/location';
 import { loadDetail } from '../../services/catalog';
 import { asset, faIndex, toman } from '../../lib/format';
@@ -34,6 +36,7 @@ export default function Product() {
     product?.variants?.find((v) => v.id === variantId) ??
     product?.variants?.find((v) => v.id === product.defaultVariant) ??
     product?.variants?.[0];
+  const deal = product && dealFor({ ...product, noDeal: variant?.noDeal ?? product.noDeal });
   const buy = useBuy();
 
   // options and their prices come from the server (no-op in demo mode)
@@ -109,7 +112,7 @@ export default function Product() {
             )}
             <div className={s.purchase}>
               <Action icon="icons/plus-18-dark.svg" block onClick={() => buy(variant ? `${product.slug}~${variant.id}` : product.slug)}>
-                افزودن به جعبه • {toman(variant?.price ?? product.price)}
+                {TEXTS.prod_add} • {toman(variant?.price ?? product.price)}
               </Action>
               <Action
                 icon="icons/layers.svg"
@@ -117,21 +120,21 @@ export default function Product() {
                 block
                 onClick={() => setShowLayers((v) => !v)}
               >
-                نمای لایه‌ها و ترکیبات
+                {TEXTS.prod_layers}
               </Action>
-              {!(variant?.noDeal ?? product.noDeal) && <p className={s.dealHint}>🎁 {DEAL.title}</p>}
+              {deal && <p className={s.dealHint}>🎁 {deal.title}</p>}
               <p className={s.allergens}>{product.allergens}</p>
             </div>
           </section>
 
-          <section className={`${s.abs} ${s.specs} ${ui.card} ${ui.glass}`} aria-label="شناسنامهٔ پخت">
+          <section className={`${s.abs} ${s.specs} ${ui.card} ${ui.glass}`} aria-label={TEXTS.prod_specs}>
             <div className={s.specsHeading}>
-              <span>شناسنامهٔ پخت</span>
+              <span>{TEXTS.prod_specs}</span>
               <Icon src="icons/freshness-dot.svg" size={5} />
             </div>
-            <Spec icon="icons/weight.svg" label="وزن خالص" value={product.specs.weight} />
-            <Spec icon="icons/thermometer.svg" label="دمای سرو" value={product.specs.serveTemp} />
-            <Spec icon="icons/timer.svg" label="تخمیر خمیر" value={product.specs.proof} last />
+            <Spec icon="icons/weight.svg" label={TEXTS.prod_weight} value={product.specs.weight} />
+            <Spec icon="icons/thermometer.svg" label={TEXTS.prod_temp} value={product.specs.serveTemp} />
+            <Spec icon="icons/timer.svg" label={TEXTS.prod_proof} value={product.specs.proof} last />
           </section>
 
           <div className={`${s.annotations} ${showLayers ? '' : s.annotationsHidden}`} aria-hidden={!showLayers}>
@@ -157,7 +160,7 @@ export default function Product() {
 
           <p className={`${s.abs} ${s.caption}`}>
             <span className={s.rule} />
-            هزار لایه ظرافت، یک لحظه لذت
+            {TEXTS.signature}
             <span className={s.rule} />
           </p>
 
@@ -189,6 +192,7 @@ export default function Product() {
       {product.story && (
         <ProductStory story={product.story} image={product.images.portrait} name={product.name} />
       )}
+      <Reviews key={baseSlug} slug={baseSlug} name={product.name} />
     </PageShell>
   );
 }

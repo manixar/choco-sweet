@@ -13,6 +13,8 @@ export interface ShippingInfo {
   slot: string;
   /** the window's id on the server (real mode only) */
   slotId?: string;
+  /** the window's day, 2026-12-25 (real mode only) */
+  day?: string;
   note: string;
 }
 
@@ -38,6 +40,14 @@ export function saveShipping(info: ShippingInfo) {
 }
 
 export const currentShipping = () => cache ?? (cache = loadShipping());
+
+export const shippingSlot = () => currentShipping()?.slotId;
+
+/** Day of the saved window; older saves only have the id, which starts with it. */
+export const shippingDay = () => {
+  const i = currentShipping();
+  return i?.day ?? /^\d{4}-\d{2}-\d{2}/.exec(i?.slotId ?? '')?.[0];
+};
 
 /** Delivery windows for today (if still possible) and the next 3 days. */
 export function deliverySlots(now = new Date()): string[] {

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { BUSINESS } from '../../data/business';
+import { TEXTS } from '../../data/site';
 import { INFO_PAGES } from '../../pages/Info/content';
 import type { ReactNode } from 'react';
 import { Header } from './Header';
@@ -41,11 +42,11 @@ export function ServiceFooter() {
     <footer className={s.footer}>
       <div className={s.footerTop}>
         <div className={s.promises}>
-          <span className={s.promiseAccent}>تازه از فر چوکوبار</span>
-          <span>ارسال زمان‌بندی‌شده در تهران</span>
-          <span>بسته‌بندی محافظ تازگی</span>
+          <span className={s.promiseAccent}>{TEXTS.footer_promise_1}</span>
+          <span>{TEXTS.footer_promise_2}</span>
+          <span>{TEXTS.footer_promise_3}</span>
         </div>
-        <span className={s.signature}>هزار لایه ظرافت، یک لحظه لذت</span>
+        <span className={s.signature}>{TEXTS.signature}</span>
       </div>
       <div className={s.footerBottom}>
         <nav className={s.footerLinks} aria-label="راهنمای خرید">
@@ -56,7 +57,7 @@ export function ServiceFooter() {
           ))}
         </nav>
         {BUSINESS.enamadHtml && (
-          // the badge code from enamad.ir, pasted into data/business.ts
+          // the badge code from enamad.ir, pasted in the admin panel (or data/business.ts)
           <div className={s.trust} dangerouslySetInnerHTML={{ __html: BUSINESS.enamadHtml }} />
         )}
       </div>

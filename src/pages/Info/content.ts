@@ -1,10 +1,12 @@
-/* The words of the info pages. Business details come from data/business.ts.
+/* The words of the info pages; the admin panel can change them (services/content.ts).
+   Business details come from data/business.ts.
    ⚠️ The shop owner should read these once before launch; they describe how
    the shop works, so they must match how it really works. */
 
 import { BUSINESS } from '../../data/business';
-import { SHIPPING_FEE } from '../../data/products';
-import { DEAL } from '../../lib/deal';
+import { fill } from '../../data/site';
+import { RATES } from '../../lib/delivery';
+import { mainDeal } from '../../lib/deal';
 import { faNumber, toman } from '../../lib/format';
 
 export interface InfoBlock {
@@ -26,11 +28,23 @@ export interface InfoPageContent {
 
 export type InfoId = 'about' | 'contact' | 'shipping' | 'returns' | 'privacy' | 'terms';
 
-const where = BUSINESS.address ? `در ${BUSINESS.address}` : 'در کارگاه چوکوبار';
-const reach = [BUSINESS.phone && `تلفن ${BUSINESS.phone}`, BUSINESS.email && `ایمیل ${BUSINESS.email}`]
-  .filter(Boolean)
-  .join(' یا ');
-const reachLine = reach ? `از راه ${reach} با ما در تماس باشید.` : 'از صفحهٔ «تماس با ما» با ما در تماس باشید.';
+/** What the {…} in the texts below stand for. null = that line is not shown. */
+function values(): Record<string, string | null> {
+  const reach = [BUSINESS.phone && `تلفن ${BUSINESS.phone}`, BUSINESS.email && `ایمیل ${BUSINESS.email}`]
+    .filter(Boolean)
+    .join(' یا ');
+  const deal = mainDeal();
+  return {
+    محدوده: BUSINESS.deliveryArea,
+    کارگاه: BUSINESS.address ? `در ${BUSINESS.address}` : 'در کارگاه چوکوبار',
+    تماس: reach ? `از راه ${reach}` : 'از صفحهٔ «تماس با ما»',
+    'سقف ارسال': RATES.big_discount ? toman(RATES.half_above) : null,
+    'تخفیف ارسال': RATES.big_discount ? `${faNumber(RATES.big_discount)}٪` : null,
+    'عنوان تخفیف': deal ? deal.title : null,
+    'چند تا': deal ? faNumber(deal.buy) : null,
+    'پول چند تا': deal ? faNumber(deal.pay) : null,
+  };
+}
 
 export const INFO_PAGES: InfoPageContent[] = [
   {
@@ -79,9 +93,10 @@ export const INFO_PAGES: InfoPageContent[] = [
       {
         title: 'محدوده و هزینه',
         list: [
-          `ارسال با پیک فقط در محدودهٔ ${BUSINESS.deliveryArea} انجام می‌شود.`,
-          `هزینهٔ پیک برای هر سفارش ${toman(SHIPPING_FEE)} است و پیش از پرداخت در صفحهٔ بازبینی نشان داده می‌شود.`,
-          `تحویل حضوری ${where} رایگان است.`,
+          'ارسال با پیک فقط در محدودهٔ {محدوده} انجام می‌شود.',
+          `هزینهٔ پیک از روی مسیر خیابان‌ها، ساعت شلوغ یا خلوت، بارون و برف، و اندازهٔ بسته حساب می‌شود و پیش از پرداخت نشان داده می‌شود.`,
+          `سفارش‌های بالای {سقف ارسال} را با {تخفیف ارسال} تخفیف ویژهٔ هزینهٔ پیک ارسال می‌کنیم.`,
+          'تحویل حضوری {کارگاه} رایگان است.',
         ],
       },
       {
@@ -127,7 +142,7 @@ export const INFO_PAGES: InfoPageContent[] = [
         title: 'بازپرداخت',
         paragraphs: [
           'مبلغ بازپرداخت به همان کارتی که با آن پرداخت کرده‌اید واریز می‌شود.',
-          `حقوق خریدار بر پایهٔ قانون تجارت الکترونیکی و قوانین حمایت از مصرف‌کننده محفوظ است. ${reachLine}`,
+          `حقوق خریدار بر پایهٔ قانون تجارت الکترونیکی و قوانین حمایت از مصرف‌کننده محفوظ است. {تماس} با ما در تماس باشید.`,
         ],
       },
     ],
@@ -144,7 +159,7 @@ export const INFO_PAGES: InfoPageContent[] = [
         title: 'چه اطلاعاتی می‌گیریم',
         list: [
           'شمارهٔ موبایل، برای ورود با کد یک‌بارمصرف و خبر دادن وضعیت سفارش.',
-          'نام، نام خانوادگی و تاریخ تولد، برای حساب کاربری و ثبت سفارش.',
+          'نام، نام خانوادگی و تاریخ تولد (هر سه دلخواه)، برای حساب کاربری، ثبت سفارش و تخفیف تولد.',
           'نشانی و موقعیت روی نقشه، فقط برای رساندن سفارش.',
           'فهرست سفارش‌ها، برای پیگیری و پشتیبانی.',
         ],
@@ -160,7 +175,7 @@ export const INFO_PAGES: InfoPageContent[] = [
       },
       {
         title: 'حذف اطلاعات',
-        paragraphs: [`اگر می‌خواهید حساب و اطلاعات شما پاک شود، ${reachLine.replace('در تماس باشید.', 'درخواست دهید.')}`],
+        paragraphs: ['اگر می‌خواهید حساب و اطلاعات شما پاک شود، {تماس} با ما درخواست دهید.'],
       },
     ],
   },
@@ -176,7 +191,7 @@ export const INFO_PAGES: InfoPageContent[] = [
         title: 'سفارش و قیمت',
         list: [
           'قیمت‌ها به تومان و شامل همهٔ هزینه‌ها جز هزینهٔ پیک است؛ هزینهٔ پیک پیش از پرداخت نشان داده می‌شود.',
-          `پیشنهاد «${DEAL.title}»: از هر ${faNumber(DEAL.buy)} عدد از یک شیرینی تک‌نفره، پول ${faNumber(DEAL.pay)} عدد را می‌پردازید. گردی‌های کامل (مثل کیک و فوکاچیای کامل) شامل آن نیستند.`,
+          `پیشنهاد «{عنوان تخفیف}»: از هر {چند تا} عدد از یک شیرینی تک‌نفره، پول {پول چند تا} عدد را می‌پردازید. گردی‌های کامل (مثل کیک و فوکاچیای کامل) شامل آن نیستند.`,
           'موجودی هر روز محدود است؛ سفارش وقتی قطعی می‌شود که پرداخت آن کامل شود.',
         ],
       },
@@ -197,4 +212,12 @@ export const INFO_PAGES: InfoPageContent[] = [
   },
 ];
 
-export const infoById = (id: InfoId) => INFO_PAGES.find((p) => p.id === id)!;
+/** One page with its {…} filled in. */
+export function infoById(id: InfoId): InfoPageContent {
+  const page = INFO_PAGES.find((p) => p.id === id)!;
+  const v = values();
+  const known = Object.fromEntries(Object.entries(v).filter(([, x]) => x !== null)) as Record<string, string>;
+  const lines = (list?: string[]) =>
+    list?.filter((t) => !Object.keys(v).some((k) => v[k] === null && t.includes(`{${k}}`))).map((t) => fill(t, known));
+  return { ...page, blocks: page.blocks.map((b) => ({ title: b.title, paragraphs: lines(b.paragraphs), list: lines(b.list) })) };
+}

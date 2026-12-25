@@ -2,19 +2,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PageShell } from '../../components/layout/PageShell';
 import { products, type Product } from '../../data/products';
+import { fill, TEXTS } from '../../data/site';
 import { SHELVES, shelvesWith, type Shelf } from '../../data/shelves';
 import { faNumber } from '../../lib/format';
+import { useCatalogVersion } from '../../services/catalog';
 import { useDragScroll } from '../../lib/useDragScroll';
-import { FILTERS, ProductCard, matchesFilter, type Filter } from '../Collection/Collection';
+import { getFilters, ProductCard, matchesFilter, type Filter } from '../Collection/Collection';
 import c from '../Collection/Collection.module.css';
 import s from './AllProducts.module.css';
 
 type Sort = 'featured' | 'newest' | 'cheap' | 'expensive';
 const SORTS: { id: Sort; label: string }[] = [
-  { id: 'featured', label: 'پیشنهاد چوکوبار' },
-  { id: 'newest', label: 'تازه‌ترین‌ها' },
-  { id: 'cheap', label: 'ارزان‌ترین' },
-  { id: 'expensive', label: 'گران‌ترین' },
+  { id: 'featured', label: TEXTS.sort_featured },
+  { id: 'newest', label: TEXTS.sort_newest },
+  { id: 'cheap', label: TEXTS.sort_cheap },
+  { id: 'expensive', label: TEXTS.sort_expensive },
 ];
 
 const sortBy = (list: Product[], sort: Sort) => {
@@ -26,7 +28,7 @@ const sortBy = (list: Product[], sort: Sort) => {
 };
 
 /** Old links such as /collection?cat=cafe still open a filtered list. */
-const isFilter = (v: string | null): v is Filter => v !== 'all' && FILTERS.some((f) => f.id === v);
+const isFilter = (v: string | null): v is Filter => v !== 'all' && getFilters().some((f) => f.id === v);
 
 // Persian/Arabic letter variants and digits normalised so search is forgiving.
 const norm = (t: string) =>
@@ -69,6 +71,7 @@ export default function AllProducts() {
     }
   }, []);
 
+  const catalogVersion = useCatalogVersion(); // the lists below are rebuilt when the server's products arrive
   const q = norm(query);
   const flat = Boolean(q || filter); // search or an old filter link → one plain grid
 
@@ -77,11 +80,11 @@ export default function AllProducts() {
     if (filter) r = r.filter((p) => matchesFilter(p, filter));
     if (q) r = r.filter((p) => norm(`${p.name} ${p.description} ${p.categoryLabel}`).includes(q));
     return sortBy(r, sort);
-  }, [filter, q, sort]);
+  }, [filter, q, sort, catalogVersion]);
 
   const rows = useMemo(
     () => shelvesWith(products).map((r) => ({ ...r, items: sortBy(r.items, sort) })),
-    [sort],
+    [sort, catalogVersion],
   );
 
   // Scroll-spy: the chip of the shelf you are looking at lights up.
@@ -129,21 +132,21 @@ export default function AllProducts() {
     });
   };
 
-  const filterLabel = filter && FILTERS.find((f) => f.id === filter)?.label;
+  const filterLabel = filter && getFilters().find((f) => f.id === filter)?.label;
 
   return (
     <PageShell>
       <nav className={s.crumbs} aria-label="مسیر">
-        <Link to="/">خانه</Link>
+        <Link to="/">{TEXTS.crumb_home}</Link>
         <span aria-hidden>/</span>
-        <span aria-current="page">همهٔ شیرینی‌ها</span>
+        <span aria-current="page">{TEXTS.meta_collection}</span>
       </nav>
 
       <header className={s.hero}>
         <div>
-          <h1 className={s.heading}>ویترین کامل چوکوبار</h1>
+          <h1 className={s.heading}>{TEXTS.all_title}</h1>
           <p className={s.lede}>
-            {faNumber(products.length)} شیرینی و نان تازه؛ بگرد، بچین و جعبه خودت رو بساز.
+            {fill(TEXTS.all_lede, { تعداد: faNumber(products.length) })}
           </p>
         </div>
 
@@ -155,13 +158,13 @@ export default function AllProducts() {
             </svg>
             <input
               type="search"
-              placeholder="دنبال چه شیرینی‌ای هستی؟"
+              placeholder={TEXTS.search_hint}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
           <label className={s.sort}>
-            مرتب‌سازی:
+            {TEXTS.sort_label}
             <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
               {SORTS.map((o) => (
                 <option key={o.id} value={o.id}>
@@ -177,7 +180,7 @@ export default function AllProducts() {
       <div className={s.shelfBar}>
         <div ref={chipsRef} className={s.shelfChips} role="navigation" aria-label="دسته‌بندی‌ها">
           <ShelfChip
-            label="همه"
+            label={TEXTS.search_everything}
             icon="▦"
             count={products.length}
             on={!flat && active === 'all'}
@@ -199,8 +202,8 @@ export default function AllProducts() {
       {flat ? (
         <>
           <p className={s.resultNote}>
-            {filterLabel && !q ? `دستهٔ «${filterLabel}»: ` : ''}
-            {faNumber(found.length)} شیرینی پیدا شد
+            {filterLabel && !q ? `${fill(TEXTS.search_in, { دسته: filterLabel })} ` : ''}
+            {fill(TEXTS.search_found, { تعداد: faNumber(found.length) })}
             <button
               className={s.resultClear}
               onClick={() => {
@@ -208,7 +211,7 @@ export default function AllProducts() {
                 setParams({}, { replace: true });
               }}
             >
-              نمایش همهٔ دسته‌ها
+              {TEXTS.search_clear_filter}
             </button>
           </p>
           {found.length ? (
@@ -222,10 +225,10 @@ export default function AllProducts() {
               <p className={s.emptyIcon} aria-hidden>
                 🥐
               </p>
-              <p className={s.emptyTitle}>این یکی هنوز توی فره!</p>
-              <p className={s.emptyCopy}>با کلمهٔ دیگه‌ای بگرد یا از دسته‌ها انتخاب کن.</p>
+              <p className={s.emptyTitle}>{TEXTS.search_none}</p>
+              <p className={s.emptyCopy}>{TEXTS.search_none_copy}</p>
               <button className={s.more} onClick={() => setQuery('')}>
-                پاک کردن جستجو
+                {TEXTS.search_clear}
               </button>
             </div>
           )}
@@ -296,7 +299,7 @@ function ShelfRow(props: { shelf: Shelf; items: Product[]; hint: boolean; onSwip
           </span>
           {shelf.label}
         </h2>
-        <span className={s.shelfCount}>{faNumber(items.length)} محصول</span>
+        <span className={s.shelfCount}>{fill(TEXTS.shelf_count, { تعداد: faNumber(items.length) })}</span>
       </header>
 
       <div className={`${s.rail} ${edge.start ? '' : s.railFadeStart} ${edge.end ? '' : s.railFadeEnd}`}>
@@ -310,7 +313,7 @@ function ShelfRow(props: { shelf: Shelf; items: Product[]; hint: boolean; onSwip
         {hint && (
           <div className={s.swipeHint} aria-hidden>
             <span className={s.swipeFinger}>👆</span>
-            <span className={s.swipeText}>بکش ببین چی داریم!</span>
+            <span className={s.swipeText}>{TEXTS.swipe_hint}</span>
           </div>
         )}
         {!edge.start && (

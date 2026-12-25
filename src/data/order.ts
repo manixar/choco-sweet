@@ -2,13 +2,16 @@ import type { CartLine } from '../state/cart';
 import { faNumber } from '../lib/format';
 import { formatMobile } from '../lib/persian';
 import type { ShippingInfo } from '../state/checkout';
+import { TEXTS } from '../data/texts';
 
 /** What the confirmation and tracking pages show. */
 export interface Order {
   number: string;
   /** true for the built-in demo order (nothing was bought yet) */
   sample: boolean;
-  items: { name: string; meta: string; image: string; qty: number }[];
+  /** «CH-1001/abc…»: its public page is /t/<this> (real mode) */
+  track?: string;
+  items: { name: string; meta: string; image: string; qty: number; slug?: string }[];
   count: number;
   total: string;
   breakdown: string;
@@ -17,6 +20,8 @@ export interface Order {
   deliveryWindow: string;
   recipient: string;
   address: string;
+  /** picked up at the shop (missing in orders saved before this existed) */
+  pickup?: boolean;
   /** server status (real mode): awaiting_payment, paid, baking, … */
   status?: OrderStatus;
   /** when each status was reached, newest last (real mode) */
@@ -33,13 +38,13 @@ export type OrderStatus =
   | 'cancelled';
 
 export const STATUS_FA: Record<OrderStatus, string> = {
-  awaiting_payment: 'در انتظار پرداخت',
-  paid: 'پرداخت‌شده',
-  baking: 'در حال پخت',
-  ready_for_pickup: 'آمادهٔ تحویل حضوری',
-  out_for_delivery: 'در مسیر شما',
-  delivered: 'تحویل شد',
-  cancelled: 'لغو شد',
+  awaiting_payment: TEXTS.status_awaiting_payment,
+  paid: TEXTS.status_paid,
+  baking: TEXTS.status_baking,
+  ready_for_pickup: TEXTS.status_ready_for_pickup,
+  out_for_delivery: TEXTS.status_out_for_delivery,
+  delivered: TEXTS.status_delivered,
+  cancelled: TEXTS.status_cancelled,
 };
 
 const toman = (n: number) => `${faNumber(n)} تومان`;
@@ -61,6 +66,8 @@ export const sampleOrder: Order = {
   recipient: 'مشتری نمونه',
   address: 'تهران، خیابان نمونه، پلاک ۱۲، واحد ۳ (آدرس نمایشی)',
 };
+
+export const isPickup = (o: Order) => o.pickup ?? o.address.startsWith('دریافت حضوری');
 
 const KEY = 'chocobar-last-order';
 
@@ -100,16 +107,17 @@ export function placeOrder(
     })),
     count: lines.reduce((n, l) => n + l.qty, 0),
     total: toman(totals.total),
-    breakdown: (totals.discount ? `هدیهٔ ۴=۳: −${faNumber(totals.discount)} • ` : '') + (totals.shipping
+    breakdown: (totals.discount ? `هدیه: −${faNumber(totals.discount)} • ` : '') + (totals.shipping
       ? `محصولات ${faNumber(totals.subtotal)} + ارسال ${faNumber(totals.shipping)} تومان`
       : `محصولات ${faNumber(totals.subtotal)} تومان • دریافت حضوری`),
     paidVia: `پرداخت‌شده • ${PAYMENT_LABELS[payment] ?? payment}`,
     paidAt: `${persianDay(now)} • ساعت ${persianDate(now, { hour: '2-digit', minute: '2-digit', hour12: false })}`,
     deliveryWindow: delivery?.slot ?? '',
     recipient: delivery ? `${delivery.recipient} • ${formatMobile(delivery.mobile)}` : '',
+    pickup: delivery?.method === 'pickup',
     address:
       delivery?.method === 'pickup'
-        ? 'دریافت حضوری از کارگاه چوکوبار'
+        ? TEXTS.rev_pickup
         : delivery
           ? `${delivery.city}، ${delivery.address}${delivery.postalCode ? ` • کد پستی ${delivery.postalCode}` : ''}`
           : '',

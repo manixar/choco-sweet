@@ -2,19 +2,21 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { getProduct } from '../../data/products';
 import { BUSINESS } from '../../data/business';
+import { TEXTS } from '../../data/site';
 import { asset } from '../../lib/format';
 import { INFO_PAGES } from '../../pages/Info/content';
 
 const BRAND = 'چوکوبار';
 
 const TITLES: Record<string, string> = {
-  '/': `${BRAND} | شیرینی و نان دست‌ساز، تازه از فر`,
-  '/collection': `همهٔ شیرینی‌ها | ${BRAND}`,
-  '/cart': `جعبهٔ شما | ${BRAND}`,
-  '/checkout/shipping': `اطلاعات ارسال | ${BRAND}`,
-  '/checkout/review': `بازبینی و پرداخت | ${BRAND}`,
-  '/order/confirmed': `سفارش ثبت شد | ${BRAND}`,
-  '/order/tracking': `پیگیری سفارش | ${BRAND}`,
+  '/': TEXTS.seo_title,
+  '/collection': `${TEXTS.meta_collection} | ${BRAND}`,
+  '/cart': `${TEXTS.meta_cart} | ${BRAND}`,
+  '/checkout/shipping': `${TEXTS.meta_shipping} | ${BRAND}`,
+  '/checkout/review': `${TEXTS.meta_review} | ${BRAND}`,
+  '/order/confirmed': `${TEXTS.meta_done} | ${BRAND}`,
+  '/account': `${TEXTS.meta_account} | ${BRAND}`,
+  '/order/tracking': `${TEXTS.meta_tracking} | ${BRAND}`,
   ...Object.fromEntries(INFO_PAGES.map((p) => [p.path, `${p.title} | ${BRAND}`])),
 };
 
@@ -34,11 +36,11 @@ export function PageMeta() {
 
   useEffect(() => {
     const product = pathname.startsWith('/product/') ? getProduct(pathname.split('/')[2]) : undefined;
-    document.title = product ? `${product.name} | ${BRAND}` : TITLES[pathname] ?? BRAND;
+    document.title = product ? `${product.name} | ${BRAND}` : TITLES[pathname.startsWith('/t/') ? '/order/tracking' : pathname] ?? BRAND;
 
     const description =
       product?.description ||
-      'چوکوبار؛ کروسان، دانمارکی، بابکا و نان‌های دست‌ساز که هر روز تازه پخته می‌شوند و در جعبهٔ محافظ به خانهٔ شما می‌رسند.';
+      TEXTS.seo_description;
     let tag = document.querySelector<HTMLMetaElement>('meta[name="description"]');
     if (!tag) {
       tag = document.createElement('meta');

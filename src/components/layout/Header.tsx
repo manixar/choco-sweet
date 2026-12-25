@@ -1,5 +1,6 @@
 import { Link, NavLink } from 'react-router-dom';
 import { Icon } from '../ui/Icon';
+import { fill, TEXTS } from '../../data/site';
 import { useCart } from '../../state/cart';
 import { faNumber } from '../../lib/format';
 import { AccountButton } from './AccountButton';
@@ -20,7 +21,7 @@ export function Header() {
           </span>
           <span className={s.dailyBake}>
             <Icon src="icons/freshness-dot.svg" size={5} />
-            پخت روز • هنر تازگی
+            {TEXTS.header_tagline}
           </span>
         </Link>
 
@@ -31,16 +32,16 @@ export function Header() {
             className={({ isActive }) => `${s.link} ${s.collectionLink} ${isActive ? s.linkActive : ''}`}
             style={{ color: 'var(--color-text)' }}
           >
-            کالکشن شیرینی‌ها
+            {TEXTS.nav_collection}
           </NavLink>
           <span className={s.separator} aria-hidden />
           <NavLink to="/order/tracking" className={({ isActive }) => `${s.link} ${isActive ? s.linkActive : ''}`}>
-            پیگیری سفارش
+            {TEXTS.nav_tracking}
           </NavLink>
           <AccountButton />
           <Link to="/cart" className={s.basket}>
             <Icon src="icons/shopping-bag.svg" size={17} />
-            سبد خرید ({faNumber(count)})
+            {fill(TEXTS.nav_cart, { تعداد: faNumber(count) })}
           </Link>
         </div>
       </nav>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { getProduct, products, type Product } from '../data/products';
+import { fill, HOME, TEXTS } from '../data/site';
 import { useCart } from '../state/cart';
 import { useDeliveryLocation } from '../state/location';
 import { asset } from '../lib/format';
@@ -23,9 +24,9 @@ const INSTALL_SNOOZE_DAYS = 7;
 // Pages where popups would get in the way of paying.
 const QUIET = /^\/(checkout|order)/;
 
-/** Pain au chocolat first, then a different pastry on every later visit. */
+/** HOME.oven first, then a different pastry on every later visit. */
 function nextFreshPastry(): Product {
-  const first = getProduct('pain-au-chocolat') ?? products[0];
+  const first = getProduct(HOME.oven) ?? products[0];
   const seen = Number(store.get('oven-count') ?? '0');
   store.set('oven-count', String(seen + 1));
   if (seen === 0) return first;
@@ -33,8 +34,8 @@ function nextFreshPastry(): Product {
 }
 
 const ovenCopy = (p: Product) => ({
-  title: 'سلااااام! 👋',
-  body: `${p.name} همین الان از فر دراومد؛ داغِ داغ! میخوایش؟`,
+  title: TEXTS.oven_title,
+  body: fill(TEXTS.oven_body, { محصول: p.name }),
 });
 
 export function PwaUi() {
@@ -87,8 +88,8 @@ export function PwaUi() {
     setBell(ok ? 'on' : 'blocked');
     if (ok)
       showOvenNotification({
-        title: 'حله! 🎉🔔',
-        body: 'از این به بعد هر وقت یه سینی شیرینی داغ از فر دراومد، همین‌جا خبرت می‌کنیم.',
+        title: TEXTS.bell_title,
+        body: TEXTS.bell_copy,
         tag: 'welcome',
       });
   };
@@ -101,7 +102,7 @@ export function PwaUi() {
     const p = getProduct(m[1]);
     if (p) {
       ensure(() => add(p.slug));
-      setFlash(`${p.name} رفت تو جعبه! 🧺`);
+      setFlash(fill(TEXTS.oven_flash, { محصول: p.name }));
       window.setTimeout(() => setFlash(null), 2600);
     }
     navigate(pathname, { replace: true });
@@ -181,8 +182,8 @@ export function PwaUi() {
             <div className={s.ovenText}>
               {added ? (
                 <>
-                  <p className={s.ovenTitle}>رفت تو جعبه! 🎉</p>
-                  <p className={s.ovenCopy}>نوش جان؛ هر وقت خواستی از سبد خرید تکمیلش کن.</p>
+                  <p className={s.ovenTitle}>{TEXTS.oven_added}</p>
+                  <p className={s.ovenCopy}>{TEXTS.oven_added_copy}</p>
                 </>
               ) : (
                 <>
@@ -190,10 +191,10 @@ export function PwaUi() {
                   <p className={s.ovenCopy}>{ovenCopy(pastry).body}</p>
                   <div className={s.actions}>
                     <button className={s.yes} onClick={addPastry}>
-                      آره، بذار تو جعبه! 🧺
+                      {TEXTS.oven_yes}
                     </button>
                     <Link to={`/product/${pastry.slug}`} className={s.peek} onClick={closeOven}>
-                      ببینمش
+                      {TEXTS.oven_look}
                     </Link>
                   </div>
                 </>
@@ -207,12 +208,12 @@ export function PwaUi() {
                 🔔
               </span>
               {bell === 'blocked'
-                ? 'اعلان‌ها توی تنظیمات مرورگر بسته‌ست'
-                : 'دفعهٔ بعد رو گوشیم خبرم کن'}
+                ? TEXTS.oven_bell_blocked
+                : TEXTS.oven_bell}
             </button>
           )}
           {!added && ios && !isStandalone() && (
-            <p className={s.hint}>برای اعلان روی آیفون، اول چوکوبار رو به صفحهٔ اصلی اضافه کن 📲</p>
+            <p className={s.hint}>{TEXTS.oven_bell_ios}</p>
           )}
         </aside>
       )}
@@ -235,9 +236,9 @@ export function PwaUi() {
               <img src="/pwa/icon-192.png" alt="" className={s.appIcon} />
               <div>
                 <h2 id="install-title" className={s.sheetTitle}>
-                  چوکوبار رو بذار رو گوشیت! 📲
+                  {TEXTS.pwa_title}
                 </h2>
-                <p className={s.sheetCopy}>بدون استور، مثل یه اپ واقعی: آیکون روی صفحه، باز شدن سریع و خبرِ داغ‌ترین شیرینی‌ها.</p>
+                <p className={s.sheetCopy}>{TEXTS.pwa_copy}</p>
               </div>
             </div>
 
@@ -246,25 +247,25 @@ export function PwaUi() {
                 <li>
                   <span className={s.stepNo}>۱</span>
                   <span>
-                    پایین صفحه دکمهٔ اشتراک‌گذاری <ShareIcon /> رو بزن
+                    {TEXTS.pwa_step_1a} <ShareIcon /> {TEXTS.pwa_step_1b}
                   </span>
                 </li>
                 <li>
                   <span className={s.stepNo}>۲</span>
-                  <span>گزینهٔ «Add to Home Screen» یا «افزودن به صفحهٔ اصلی» رو انتخاب کن</span>
+                  <span>{TEXTS.pwa_step_2}</span>
                 </li>
                 <li>
                   <span className={s.stepNo}>۳</span>
-                  <span>بالا سمت راست «Add» رو بزن؛ تموم! 🎉</span>
+                  <span>{TEXTS.pwa_step_3}</span>
                 </li>
               </ol>
             ) : (
               <div className={s.sheetActions}>
                 <button className={s.yes} onClick={install}>
-                  نصبش کن
+                  {TEXTS.pwa_install}
                 </button>
                 <button className={s.peek} onClick={snooze}>
-                  بعداً
+                  {TEXTS.pwa_later}
                 </button>
               </div>
             )}
