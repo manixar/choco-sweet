@@ -1,0 +1,48 @@
+.row{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap:10px;
+}
+
+.badge{
+    display: flex;
+    align-items: center;
+    gap:8px;
+    padding:8px 12px;
+    border-radius:14px;
+    background: var(--color-panel);
+    white-space: nowrap;
+}
+.ready{
+    border: 1px solid var(--color-border);
+}
+
+.pending{
+    border:1px dashed var(--color-border);
+}
+.icon{
+    font-size: 18px;
+    line-height: 1;
+}
+.text{
+    display: flex;
+    flex-direction: column;
+    gap:2px;
+}
+.text b{
+    font-size: 11px;
+    font-weight: 700;
+    color:var(--color-text);
+}
+.text small{
+    font-size: 10px;
+    color: var(--color-subtle);
+}
+.enamad img{
+    width: 72px;
+    height: auto;
+}
+@media (max-width: 700px){
+    .row{justify-content: center}
+}

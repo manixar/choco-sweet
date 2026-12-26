@@ -38,6 +38,16 @@ export const BUSINESS = {
    */
   enamadHtml: '',
 
+  /**
+   * Licences shown in the footer. Leave a number empty → a «به‌زودی» placeholder is shown instead.
+   * Fill them only with what is really issued.
+   */
+
+  licenses: {
+     business:{title: 'مجوز کسب و کار' , number: '' , issuer :''},
+     health:{title:'',number:'مجوز بهداشت', issuer:''},
+  },
+
   /* ───────── Payment ───────── */
   /**
    * Card-to-card (کارت‌به‌کارت): the card the customer pays to. Leave `number` empty to hide this option.

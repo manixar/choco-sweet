@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { Header } from './Header';
 import { asset } from '../../lib/format';
 import s from './PageShell.module.css';
+import { TrustBadges } from './TrustBadges';
 
 interface PageShellProps {
   children: ReactNode;
@@ -56,10 +57,7 @@ export function ServiceFooter() {
             </Link>
           ))}
         </nav>
-        {BUSINESS.enamadHtml && (
-          // the badge code from enamad.ir, pasted in the admin panel (or data/business.ts)
-          <div className={s.trust} dangerouslySetInnerHTML={{ __html: BUSINESS.enamadHtml }} />
-        )}
+          <TrustBadges />
       </div>
     </footer>
   );
