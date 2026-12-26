@@ -45,11 +45,11 @@ export const BUSINESS = {
    */
   card: {
     /** 16 digits, e.g. 6037991234567890 — پر کن */
-    number: '',
+    number: '6274121207294703',
     /** card owner, e.g. «مانیا …» — پر کن */
-    holder: '',
+    holder: 'مبینا علیان',
     /** bank name, e.g. «ملی» — پر کن */
-    bank: '',
+    bank: 'اقتصاد نوین',
   },
   /** customers may pay when the box arrives (or at the shop for pickup) */
   payOnDelivery: true,
