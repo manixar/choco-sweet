@@ -1,9 +1,14 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from './Icon';
+import { liveRules } from '../../lib/deal';
 import { useCart } from '../../state/cart';
+import { useAuth } from '../../state/auth';
+import { birthdayText } from '../../lib/format';
 import { asset, faNumber, toman } from '../../lib/format';
 import s from './ui.module.css';
+import { TEXTS, fill } from '../../data/texts';
+import { BIRTHDAY } from '../../lib/delivery';
 
 export { s as ui };
 
@@ -51,7 +56,7 @@ export function PageIntro({ eyebrow, title, copy }: { eyebrow: string; title: st
 }
 
 /* ---------- Checkout progress ---------- */
-const STEPS = ['سبد خرید', 'اطلاعات و ارسال', 'بازبینی و پرداخت'];
+const STEPS = [TEXTS.step_1, TEXTS.step_2, TEXTS.step_3];
 
 export function CheckoutProgress({ current }: { current: 1 | 2 | 3 }) {
   return (
@@ -73,30 +78,52 @@ export function CheckoutProgress({ current }: { current: 1 | 2 | 3 }) {
 
 /* ---------- Order summary ---------- */
 export function OrderSummary({ actionLabel, to, onAction }: { actionLabel: string; to?: string; onAction?: () => void }) {
-  const { lines, count, subtotal, discount, shipping, total, method } = useCart();
+  const { lines, count, subtotal, discount, birthdayDiscount, hasCake, shipping, needsPlace, halfShipping, bigDiscount, shippingNotes, quoting, total, method } = useCart();
+  const birthday = useAuth().session?.profile?.birthday;
+  const percent = `${faNumber(birthday?.percent ?? BIRTHDAY.percent)}٪`;
   return (
     <aside className={`${s.card} ${s.glass} ${s.summary}`} aria-label="خلاصهٔ سفارش">
-      <h2 className={s.summaryHeading}>خلاصه جعبه شما</h2>
+      <h2 className={s.summaryHeading}>{TEXTS.sum_title}</h2>
       <p className={s.summaryCount}>
-        {faNumber(count)} شیرینی تازه • {faNumber(lines.length)} نوع انتخاب
+        {fill(TEXTS.sum_count, { تعداد: faNumber(count), نوع: faNumber(lines.length) })}
       </p>
       <div className={s.totalRow}>
-        <span className={s.totalLabel}>جمع محصولات</span>
+        <span className={s.totalLabel}>{TEXTS.sum_products}</span>
         <span className={s.totalAmount}>{toman(subtotal)}</span>
       </div>
       {discount > 0 && (
         <div className={`${s.totalRow} ${s.giftRow}`}>
-          <span className={s.totalLabel}>🎁 ۴ تا بخری، یکیش مهمون ماست</span>
+          <span className={s.totalLabel}>🎁 {liveRules().length === 1 ? liveRules()[0].title : TEXTS.sum_gift}</span>
           <span className={s.totalAmount}>− {toman(discount)}</span>
         </div>
       )}
+      {birthdayDiscount > 0 && (
+        <div className={`${s.totalRow} ${s.giftRow}`}>
+          <span className={s.totalLabel}>{fill(TEXTS.sum_birthday, { درصد: percent })}</span>
+          <span className={s.totalAmount}>− {toman(birthdayDiscount)}</span>
+        </div>
+      )}
       <div className={s.totalRow}>
-        <span className={s.totalLabel}>{method === 'pickup' ? 'دریافت حضوری' : 'ارسال در تهران'}</span>
-        <span className={s.totalAmount}>{method === 'pickup' ? 'رایگان' : toman(shipping)}</span>
+        <span className={s.totalLabel}>
+          {method === 'pickup' ? TEXTS.sum_pickup : halfShipping ? fill(TEXTS.sum_ship_less, { درصد: `${faNumber(bigDiscount)}٪` }) : TEXTS.sum_ship}
+        </span>
+        <span className={s.totalAmount}>{method === 'pickup' ? TEXTS.sum_free : needsPlace ? TEXTS.sum_need_place : toman(shipping)}</span>
       </div>
+      {method !== 'pickup' && shippingNotes.length > 0 && (
+        <p className={s.hint}>🛵 {quoting ? TEXTS.sum_quoting : shippingNotes.join(' • ')}</p>
+      )}
+      {hasCake && !birthdayDiscount && BIRTHDAY.percent > 0 && (
+        <p className={s.hint}>
+          {birthday
+            ? birthday.discount_date === birthday.date
+              ? fill(TEXTS.sum_cake_open, { روز: birthdayText(birthday.discount_date), درصد: percent })
+              : fill(TEXTS.sum_cake_next, { درصد: percent })
+            : fill(TEXTS.sum_cake_ask, { درصد: percent })}
+        </p>
+      )}
       <div className={s.divider} />
       <div className={s.totalRow}>
-        <span className={s.totalLabel}>مبلغ قابل پرداخت</span>
+        <span className={s.totalLabel}>{TEXTS.sum_total}</span>
         <span className={s.totalPayable}>
           {faNumber(total)} <small className={s.currency}>تومان</small>
         </span>
@@ -106,7 +133,7 @@ export function OrderSummary({ actionLabel, to, onAction }: { actionLabel: strin
       </Action>
       <p className={s.assurance}>
         <Icon src="icons/shield-check.svg" size={15} />
-        پرداخت امن • قیمت نهایی و شفاف
+        {TEXTS.sum_note}
       </p>
     </aside>
   );

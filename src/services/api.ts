@@ -1,3 +1,4 @@
+import { TEXTS } from '../data/texts';
 /* ─────────────────────────────────────────────
    One door to the Chocobar API (Django, /api/v1).
 
@@ -19,6 +20,8 @@ const BASE = `${API_ORIGIN}/api/v1`;
 
 const SESSION_KEY = 'chocobar-session';
 const TIMEOUT_MS = 12_000;
+/** Writes wait longer: giving up early on an order could make the customer send it twice. */
+const WRITE_TIMEOUT_MS = 30_000;
 
 export class ApiError extends Error {
   constructor(
@@ -26,6 +29,8 @@ export class ApiError extends Error {
     public status = 0,
     /** field → first message, for forms */
     public fields: Record<string, string> = {},
+    /** the server's own error code, e.g. «slot_full» */
+    public code = '',
   ) {
     super(message);
   }
@@ -56,6 +61,9 @@ export const onUnauthorized = (fn: Listener) => {
 export const media = (url?: string | null): string | undefined => {
   if (!url) return undefined;
   if (/^(https?:)?\/\//.test(url) || url.startsWith('data:')) return url;
+  // the site's own photos: «products/x.png», «/assets/products/x.png» → what asset() expects
+  const own = url.replace(/^\/?assets\//, '');
+  if (own !== url || /^(products|decor|icons|logo|brand)\//.test(own)) return own;
   return `${API_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
 };
 
@@ -69,13 +77,26 @@ interface Options {
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** DRF errors: {detail}, {field: ["msg"]}, {non_field_errors: [...]} → one readable message. */
+/**
+ * The server answers {error: {code, message}} for its own errors and {error: {code, detail}} for
+ * DRF ones, where detail is {detail}, {field: ["msg"]} or {non_field_errors: [...]}.
+ * All of them become one readable message.
+ */
 function readError(status: number, body: unknown): ApiError {
   const fields: Record<string, string> = {};
   let message = '';
-  if (body && typeof body === 'object') {
-    const b = body as Record<string, unknown>;
-    if (typeof b.detail === 'string') message = b.detail;
+  let code = '';
+  let data = body;
+  const wrapped = (body as { error?: { code?: string; message?: string; detail?: unknown } } | null)?.error;
+  if (wrapped && typeof wrapped === 'object') {
+    code = wrapped.code ?? '';
+    message = wrapped.message ?? '';
+    data = wrapped.detail;
+  }
+  if (Array.isArray(data) && typeof data[0] === 'string') message ||= data[0];
+  else if (data && typeof data === 'object') {
+    const b = data as Record<string, unknown>;
+    if (typeof b.detail === 'string') message ||= b.detail;
     for (const [k, v] of Object.entries(b)) {
       if (k === 'detail') continue;
       const first = Array.isArray(v) ? v[0] : v;
@@ -86,16 +107,16 @@ function readError(status: number, body: unknown): ApiError {
   if (!message) {
     message =
       status === 429
-        ? 'زیادی تلاش کردی؛ چند دقیقه دیگه دوباره امتحان کن.'
+        ? TEXTS.net_too_many
         : status === 401 || status === 403
-          ? 'باید دوباره وارد بشی.'
+          ? TEXTS.net_login
           : status === 404
-            ? 'پیدا نشد.'
+            ? TEXTS.net_missing
             : status >= 500
-              ? 'سرور چوکوبار الان جواب نمی‌ده؛ چند لحظه دیگه دوباره امتحان کن.'
-              : 'یه مشکلی پیش اومد؛ دوباره امتحان کن.';
+              ? TEXTS.net_server
+              : TEXTS.net_error;
   }
-  return new ApiError(message, status, fields);
+  return new ApiError(message, status, fields, code);
 }
 
 /**
@@ -111,7 +132,7 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
 
   for (let attempt = 1; ; attempt++) {
     const timeout = new AbortController();
-    const timer = setTimeout(() => timeout.abort(), TIMEOUT_MS);
+    const timer = setTimeout(() => timeout.abort(), method === 'GET' ? TIMEOUT_MS : WRITE_TIMEOUT_MS);
     opts.signal?.addEventListener('abort', () => timeout.abort(), { once: true });
     let res: Response;
     try {
@@ -132,7 +153,7 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
         await wait(700);
         continue;
       }
-      throw new ApiError('اتصال به سرور برقرار نشد؛ اینترنتت رو چک کن.');
+      throw new ApiError(TEXTS.net_offline);
     }
     clearTimeout(timer);
 
@@ -147,6 +168,13 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   }
 }
 
+/** DRF builds «next» from the address IT sees (behind a proxy: the wrong one) → keep only the path. */
+const nextPath = (next?: string | null) => {
+  if (!next) return null;
+  const u = new URL(next, window.location.origin);
+  return u.pathname.replace(/^.*?\/api\/v1(?=\/)/, '') + u.search;
+};
+
 /** Follow DRF pagination («next») and return every row. */
 export async function apiAll<T>(path: string, opts: Options = {}): Promise<T[]> {
   const rows: T[] = [];
@@ -155,7 +183,7 @@ export async function apiAll<T>(path: string, opts: Options = {}): Promise<T[]> 
     const page: { results?: T[]; next?: string | null } | T[] = await api(next, opts);
     if (Array.isArray(page)) return page; // endpoint without pagination
     rows.push(...(page.results ?? []));
-    next = page.next ?? null;
+    next = nextPath(page.next);
   }
   return rows;
 }

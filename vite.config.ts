@@ -3,13 +3,19 @@ import react from '@vitejs/plugin-react';
 
 /*
  * Local development against the real server without CORS trouble:
- *   .env.local →  VITE_API_URL=/
- *                 API_PROXY_TARGET=http://87.107.193.52:4083
- * The dev server then passes /api and /media through to that address.
+ *   `npm run dev` alone talks to Django on this computer (http://127.0.0.1:8000).
+ *   To change that, put this in .env.local:
+ *     API_PROXY_TARGET=http://87.107.193.52:4083   another server
+ *     VITE_API_URL=                                demo mode, no backend
+ * The dev server passes /api and /media through to that address.
  */
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const target = env.API_PROXY_TARGET;
+  // local development uses the backend unless .env.local says otherwise
+  if (command === 'serve' && env.VITE_API_URL === undefined) process.env.VITE_API_URL = '/';
+  const target = env.API_PROXY_TARGET || (command === 'serve' ? 'http://127.0.0.1:8000' : '');
+  // «https» stops Django from redirecting local requests when DJANGO_USE_HTTPS is on
+  const proxy = { target, changeOrigin: true, headers: { 'X-Forwarded-Proto': 'https' } };
   return {
     plugins: [react()],
     css: {
@@ -18,8 +24,8 @@ export default defineConfig(({ mode }) => {
     server: target
       ? {
           proxy: {
-            '/api': { target, changeOrigin: true },
-            '/media': { target, changeOrigin: true },
+            '/api': proxy,
+            '/media': proxy,
           },
         }
       : undefined,

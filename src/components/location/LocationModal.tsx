@@ -3,6 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { TEHRAN, TEHRAN_BOUNDS, reverseGeocode, searchPlaces, type Place, type PickedLocation } from '../../lib/geo';
 import s from './LocationModal.module.css';
+import { TEXTS } from '../../data/texts';
 
 interface Props {
     initial: PickedLocation | null;
@@ -104,18 +105,18 @@ export function LocationModal({ initial, onConfirm, onPickup, onClose }: Props) 
     };
 
     const locateMe = () => {
-        if (!navigator.geolocation) return setError('مرورگرت موقعیت‌یابی نداره');
+        if (!navigator.geolocation) return setError(TEXTS.map_no_gps);
         setError('');
         navigator.geolocation.getCurrentPosition(
             (pos) => {
                 const here = L.latLng(pos.coords.latitude, pos.coords.longitude);
                 if (!L.latLngBounds(TEHRAN_BOUNDS).contains(here)) {
-                    setError('موقعیتت بیرون از محدودهٔ ارسال تهرانه؛ روی نقشه پیداش کن');
+                    setError(TEXTS.map_outside);
                     return;
                 }
                 map.current?.flyTo(here, 17);
             },
-            () => setError('اجازهٔ موقعیت داده نشد؛ روی نقشه پیداش کن'),
+            () => setError(TEXTS.map_denied),
             { enableHighAccuracy: true, timeout: 10_000 },
         );
     };
@@ -125,12 +126,12 @@ export function LocationModal({ initial, onConfirm, onPickup, onClose }: Props) 
             <div className={s.dialog} role="dialog" aria-modal="true" aria-labelledby="loc-title" onClick={(e) => e.stopPropagation()}>
                 <aside className={s.side}>
                     <header className={s.head}>
-                        <h2 id="loc-title">آدرس تحویل</h2>
+                        <h2 id="loc-title">{TEXTS.map_title}</h2>
                         <button type="button" className={s.close} onClick={onClose} aria-label="بستن">×</button>
                     </header>
 
                     <div className={s.search}>
-                        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="جستجوی خیابان یا محله" />
+                        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={TEXTS.map_search} />
                         {results.length > 0 && (
                             <ul className={s.results}>
                                 {results.map((r) => (
@@ -145,8 +146,8 @@ export function LocationModal({ initial, onConfirm, onPickup, onClose }: Props) 
                     <div className={s.spot}>
                         <span className={s.spotIcon}>📍</span>
                         <div>
-                            <b>{moving ? 'در حال جابه‌جایی…' : address || 'موقعیت را روی نقشه مشخص کنید'}</b>
-                            <small>نقشه رو بکش تا سوزن روی در خونه‌ت باشه</small>
+                            <b>{moving ? TEXTS.map_moving : address || TEXTS.map_pick}</b>
+                            <small>{TEXTS.map_hint}</small>
                         </div>
                     </div>
                     {error && <p className={s.error}>{error}</p>}
@@ -154,10 +155,10 @@ export function LocationModal({ initial, onConfirm, onPickup, onClose }: Props) 
                     <div className={s.actions}>
                         <button type="button" className={s.confirm} disabled={moving || !address}
                                 onClick={() => onConfirm({ ...center, address })}>
-                            تأیید و ادامه
+                            {TEXTS.map_confirm}
                         </button>
                         <button type="button" className={s.pickup} onClick={onPickup}>
-                            حضوری از شعبه تحویل می‌گیرم
+                            {TEXTS.map_pickup}
                         </button>
                     </div>
                 </aside>

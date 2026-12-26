@@ -1,4 +1,11 @@
-export type Category = 'fruit' | 'chocolate' | 'classic';
+/** A category id. The list comes from the server (GET /categories/) when there is one. */
+export type Category = string;
+
+export const categories: { id: Category; label: string }[] = [
+  { id: 'classic', label: 'کلاسیک' },
+  { id: 'chocolate', label: 'شکلاتی' },
+  { id: 'fruit', label: 'میوه‌ای' },
+];
 
 export interface ProductVariant {
   id: string;
@@ -590,4 +597,3 @@ export const cartSlug = (slug: string) => {
   return `${slug}~${p.defaultVariant ?? p.variants[0].id}`;
 };
 
-export const SHIPPING_FEE = 60_000;

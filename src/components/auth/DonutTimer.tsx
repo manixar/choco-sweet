@@ -1,5 +1,6 @@
 import { toFaDigits } from '../../lib/persian';
 import s from './DonutTimer.module.css';
+import { TEXTS } from '../../data/texts';
 
 /* The OTP countdown told as a tiny bakery story:
    mix → knead → shape → bake → ready → chocolate glaze.
@@ -10,12 +11,12 @@ import s from './DonutTimer.module.css';
 const STORY_SECONDS = 30;
 
 const STAGES = [
-  { until: 0.18, key: 'mix', text: 'دارم خمیرشو هم می‌زنم…' },
-  { until: 0.36, key: 'knead', text: 'ورزش می‌دم که پف کنه…' },
-  { until: 0.52, key: 'shape', text: 'قالبش می‌زنم؛ شکل دونات!' },
-  { until: 0.76, key: 'bake', text: 'رفت توی فر، داره طلایی می‌شه…' },
-  { until: 0.88, key: 'ready', text: 'پخته شد! ببین چه خوشگله ✨' },
-  { until: 1.01, key: 'glaze', text: 'شکلات داغ روش می‌ریزم… 🍫' },
+  { until: 0.18, key: 'mix', text: TEXTS.donut_1 },
+  { until: 0.36, key: 'knead', text: TEXTS.donut_2 },
+  { until: 0.52, key: 'shape', text: TEXTS.donut_3 },
+  { until: 0.76, key: 'bake', text: TEXTS.donut_4 },
+  { until: 0.88, key: 'ready', text: TEXTS.donut_5 },
+  { until: 1.01, key: 'glaze', text: TEXTS.donut_6 },
 ] as const;
 
 const RAW = [243, 223, 193];
@@ -59,7 +60,7 @@ export function DonutTimer({ remaining, total }: { remaining: number; total: num
       </div>
 
       <p className={s.caption} aria-live="polite">
-        {expired ? 'دونات آماده شد، ولی کد منقضی شد! 😅' : done ? 'دوناتت آماده‌ست! 🍩 حالا نوبت کده…' : stage.text}
+        {expired ? TEXTS.donut_expired : done ? TEXTS.donut_done : stage.text}
       </p>
 
       <div className={s.bar} aria-hidden>
@@ -67,13 +68,13 @@ export function DonutTimer({ remaining, total }: { remaining: number; total: num
       </div>
       <p className={s.clock}>
         {expired ? (
-          'زمان کد تموم شد'
+          TEXTS.otp_time_up
         ) : (
           <>
             <bdi dir="ltr" className={s.digits}>
               {toFaDigits(`${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`)}
             </bdi>{' '}
-            تا انقضای کد
+            {TEXTS.otp_time_left}
           </>
         )}
       </p>

@@ -4,14 +4,14 @@ import { PageShell } from '../../components/layout/PageShell';
 import { Icon } from '../../components/ui/Icon';
 import { Action, CheckoutProgress, OrderSummary, PageIntro, ui } from '../../components/ui/ui';
 import { untilNextFree } from '../../lib/deal';
-import { SHIPPING_FEE } from '../../data/products';
 import { useCart } from '../../state/cart';
 import { asset, faNumber, toman } from '../../lib/format';
 import l from '../../styles/checkout-layout.module.css';
 import s from './Cart.module.css';
+import { TEXTS, fill } from '../../data/texts';
 
 export default function Cart() {
-  const { lines, setQty, remove } = useCart();
+  const { lines, setQty, remove, shipping, method } = useCart();
   const { requireLogin } = useAuth();
   const navigate = useNavigate();
 
@@ -20,9 +20,9 @@ export default function Cart() {
       <div className={l.grid}>
         <div className={l.intro}>
           <PageIntro
-            eyebrow="از فر ما تا لحظهٔ شما"
-            title="جعبه خوش سلیقه شما"
-            copy="انتخاب‌هایتان را مرور کنید؛ ما هر لایه را تازه برای شما آماده می‌کنیم."
+            eyebrow={TEXTS.cart_eyebrow}
+            title={TEXTS.cart_title}
+            copy={TEXTS.cart_copy}
           />
         </div>
         <div className={l.fullRow}>
@@ -32,9 +32,9 @@ export default function Cart() {
         <section className={`${l.mainCol} ${s.items}`} aria-label="اقلام سبد">
           {lines.length === 0 && (
             <div className={`${ui.card} ${s.empty}`}>
-              <p>جعبه شما هنوز خالی است.</p>
+              <p>{TEXTS.cart_empty}</p>
               <Action to="/" variant="secondary">
-                رفتن به کالکشن شیرینی‌ها
+                {TEXTS.cart_empty_button}
               </Action>
             </div>
           )}
@@ -45,7 +45,7 @@ export default function Cart() {
               <div className={s.info}>
                 <h2 className={s.name}>{product.name}</h2>
                 <p className={s.unit}>
-                  هر عدد {toman(product.price)} • {faNumber(product.weightGrams)} گرم
+                  هر عدد {toman(product.price)}{product.weightGrams > 0 && ` • ${faNumber(product.weightGrams)} گرم`}
                 </p>
                 <div className={s.qty}>
                   <button className={s.qtyButton} onClick={() => setQty(product.slug, qty + 1)} aria-label="افزایش">
@@ -63,15 +63,15 @@ export default function Cart() {
                   {toman(lineTotal)}
                 </p>
                 {free > 0 ? (
-                  <span className={s.gift}>🎁 {faNumber(free)} عدد مهمون ما</span>
+                  <span className={s.gift}>{fill(TEXTS.cart_gift, { تعداد: faNumber(free) })}</span>
                 ) : (
-                  untilNextFree(qty, !product.noDeal) === 1 && (
-                    <span className={s.hint}>یکی دیگه بذاری، مهمون ماست 🎁</span>
+                  untilNextFree(qty, product) === 1 && (
+                    <span className={s.hint}>{TEXTS.cart_gift_hint}</span>
                   )
                 )}
                 <button className={s.remove} onClick={() => remove(product.slug)}>
                   <Icon src="icons/trash.svg" size={14} />
-                  حذف از جعبه
+                  {TEXTS.cart_remove}
                 </button>
               </div>
             </article>
@@ -80,21 +80,21 @@ export default function Cart() {
           <div className={s.delivery}>
             <Icon src="icons/truck-26.svg" size={26} />
             <div className={s.deliveryText}>
-              <p className={s.deliveryTitle}>تازگی، تا درِ خانه</p>
-              <p className={s.deliveryCopy}>بازهٔ تحویل را در مرحلهٔ بعد انتخاب کنید؛ ارسال ویژهٔ تهران.</p>
+              <p className={s.deliveryTitle}>{TEXTS.cart_delivery_title}</p>
+              <p className={s.deliveryCopy}>{TEXTS.cart_delivery_copy}</p>
             </div>
-            <p className={s.estimate}>برآورد ارسال: {toman(SHIPPING_FEE)}</p>
+            <p className={s.estimate}>{shipping > 0 ? fill(TEXTS.cart_fee, { مبلغ: toman(shipping) }) : method === 'pickup' ? TEXTS.cart_fee_pickup : TEXTS.cart_fee_later}</p>
           </div>
 
           <Link to="/" className={s.back}>
             <Icon src="icons/arrow-right-16.svg" size={16} />
-            بازگشت به کالکشن شیرینی‌ها
+            {TEXTS.cart_back}
           </Link>
         </section>
 
         <div className={l.asideCol}>
           <OrderSummary
-            actionLabel="ادامه و انتخاب ارسال"
+            actionLabel={TEXTS.cart_next}
             onAction={lines.length ? () => requireLogin(() => navigate('/checkout/shipping')) : undefined}
           />
         </div>

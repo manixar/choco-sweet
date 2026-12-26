@@ -1,10 +1,11 @@
 import { PageShell } from '../../components/layout/PageShell';
 import { Icon } from '../../components/ui/Icon';
 import { Action, OrderedPastry, ui } from '../../components/ui/ui';
-import { getLastOrder } from '../../data/order';
+import { getLastOrder, isPickup } from '../../data/order';
 import { faNumber } from '../../lib/format';
 import { asset } from '../../lib/format';
 import s from './Confirmation.module.css';
+import { TEXTS, fill } from '../../data/texts';
 
 export default function Confirmation() {
   const o = getLastOrder();
@@ -20,21 +21,21 @@ export default function Confirmation() {
               </span>
               <div className={s.statementCopy}>
                 <p className={s.eyebrow}>
-                  {o.sample ? 'نمونه سفارش • پرداخت موفق' : unpaid ? 'سفارش ثبت شد • در انتظار پرداخت' : 'پرداخت موفق'}
+                  {o.sample ? 'نمونه سفارش • پرداخت موفق' : unpaid ? TEXTS.done_unpaid : TEXTS.done_paid}
                 </p>
-                <h1 className={s.title}>لحظهٔ شیرین شما ثبت شد.</h1>
+                <h1 className={s.title}>{TEXTS.done_title}</h1>
               </div>
             </div>
             <p className={s.lede}>
               {unpaid
-                ? 'ممنون از انتخاب چوکوبار؛ سفارشت ثبت شد و بعد از پرداخت، برای پخت و آماده‌سازی برنامه‌ریزی می‌شه.'
-                : 'ممنون از انتخاب چوکوبار؛ جعبه شما برای پخت و آماده‌سازی برنامه‌ریزی شد.'}
+                ? TEXTS.done_copy_unpaid
+                : TEXTS.done_copy}
             </p>
           </header>
 
           <section className={`${ui.card} ${s.receipt}`} aria-label="جزئیات سفارش">
             <div className={s.receiptHead}>
-              <h2 className={s.receiptTitle}>جزئیات سفارش شما</h2>
+              <h2 className={s.receiptTitle}>{TEXTS.done_details}</h2>
               <p className={s.orderNumber} dir="ltr">
                 {o.number}
               </p>
@@ -62,22 +63,22 @@ export default function Confirmation() {
             <div className={ui.divider} />
 
             <div className={s.delivery}>
-              <p className={s.deliveryDate}>{o.deliveryWindow ? `تحویل ${o.deliveryWindow}` : 'تحویل در بازهٔ انتخابی شما'}</p>
+              <p className={s.deliveryDate}>{o.deliveryWindow ? fill(TEXTS.done_window, { زمان: o.deliveryWindow }) : TEXTS.done_window_later}</p>
               <p className={s.deliveryAddress}>
                 {o.recipient} • {o.address}
               </p>
               <p className={s.deliveryType}>
-                {o.address.startsWith('دریافت حضوری') ? 'دریافت حضوری' : 'پیک محافظ تازگی'} • جعبه محافظ مخصوص شیرینی
+                {isPickup(o) ? TEXTS.sum_pickup : TEXTS.ship_courier} • {TEXTS.done_box}
               </p>
             </div>
           </section>
 
           <div className={s.actions}>
             <Action icon="icons/package-search.svg" to="/order/tracking" className={s.actionTrack}>
-              پیگیری آماده‌سازی و ارسال
+              {TEXTS.done_track}
             </Action>
             <Action icon="icons/arrow-right-light.svg" variant="secondary" to="/" className={s.actionBack}>
-              بازگشت به کالکشن
+              {TEXTS.done_back}
             </Action>
           </div>
         </div>
@@ -85,11 +86,11 @@ export default function Confirmation() {
         <aside className={`${ui.card} ${s.gift}`} aria-label="بسته‌بندی چوکوبار">
           <img src={asset('decor/packaging-glow.svg')} alt="" aria-hidden className={s.giftGlow} />
           <p className={s.giftBrand}>چوکوبار</p>
-          <p className={s.giftOverline}>با ظرافت پخته، با عشق بسته‌بندی می‌شود</p>
+          <p className={s.giftOverline}>{TEXTS.done_gift_line}</p>
           <img src={asset('decor/gift-box.png')} alt="جعبه هدیه چوکوبار" className={s.giftBox} />
           <div className={s.giftMessage}>
-            <p className={s.giftHeading}>یک جعبه، {faNumber(o.count)} لحظهٔ شیرین</p>
-            <p className={s.giftCopy}>از دست‌های قناد ما تا خانهٔ شما؛ تازه، ظریف و آمادهٔ لذت بردن.</p>
+            <p className={s.giftHeading}>{fill(TEXTS.done_gift_title, { تعداد: faNumber(o.count) })}</p>
+            <p className={s.giftCopy}>{TEXTS.done_gift_copy}</p>
           </div>
         </aside>
       </div>

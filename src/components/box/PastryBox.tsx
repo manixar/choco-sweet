@@ -1,6 +1,7 @@
 import type { CartLine } from '../../state/cart';
 import { asset, faNumber } from '../../lib/format';
 import s from './PastryBox.module.css';
+import { TEXTS } from '../../data/texts';
 
 const img = (l: CartLine) => asset(l.product.images.cart ?? l.product.images.thumb ?? l.product.images.portrait);
 
@@ -25,15 +26,15 @@ export function PastryBox({
   return (
     <div className={s.box}>
       <div className={s.lid} aria-hidden>
-        <span className={s.lidPrint}>چوکوبار • تازه از فر</span>
+        <span className={s.lidPrint}>{TEXTS.box_lid}</span>
       </div>
 
       <div className={s.inside}>
         {lines.length === 0 ? (
           <p className={s.empty}>
-            جعبه‌ت هنوز خالیه! 🥺
+            {TEXTS.box_empty_1}
             <br />
-            یه شیرینی بنداز توش.
+            {TEXTS.box_empty_2}
           </p>
         ) : (
           <ul className={s.packets}>
@@ -90,9 +91,9 @@ export function PastryBox({
           <img src={asset('logo/logo-mark.png')} alt="" />
         </span>
         <span className={s.thanks}>
-          مرسی
+          {TEXTS.box_thanks_1}
           <br />
-          که هستی ♥
+          {TEXTS.box_thanks_2}
         </span>
       </div>
     </div>

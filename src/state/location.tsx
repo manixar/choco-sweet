@@ -3,17 +3,6 @@ import { useCart } from './cart';
 import type { PickedLocation } from '../lib/geo';
 import { LocationModal } from '../components/location/LocationModal';
 
-const KEY = 'chocobar-location';
-
-function load(): PickedLocation | null {
-    try {
-        const raw = localStorage.getItem(KEY);
-        return raw ? JSON.parse(raw) : null;
-    } catch {
-        return null;
-    }
-}
-
 interface LocationValue {
     location: PickedLocation | null;
     /** اگر آدرس داریم همین الان اجرا کن؛ اگر نه، اول نقشه را نشان بده */
@@ -25,8 +14,8 @@ interface LocationValue {
 const Ctx = createContext<LocationValue | null>(null);
 
 export function LocationProvider({ children }: { children: ReactNode }) {
-    const { method, setMethod } = useCart();
-    const [location, setLocation] = useState(load);
+    // جای تحویل در سبد نگه‌داری می‌شود، چون هزینهٔ ارسال از روی آن حساب می‌شود
+    const { method, setMethod, location, setLocation } = useCart();
     const [open, setOpen] = useState(false);
     const waiting = useRef<(() => void)[]>([]); // خریدهایی که منتظر آدرس‌اند
 
@@ -48,11 +37,6 @@ export function LocationProvider({ children }: { children: ReactNode }) {
 
     const confirm = (loc: PickedLocation) => {
         setLocation(loc);
-        try {
-            localStorage.setItem(KEY, JSON.stringify(loc));
-        } catch {
-            /* حالت خصوصی مرورگر */
-        }
         setMethod('courier');
         finish(true);
     };

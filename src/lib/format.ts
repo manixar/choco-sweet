@@ -14,3 +14,10 @@ export const faIndex = (n: number) =>
 /** A file in public/assets, or a full address (server images) as-is. */
 export const asset = (path: string) =>
   /^(https?:)?\/\//.test(path) || path.startsWith('data:') ? path : `${import.meta.env.BASE_URL}assets/${path}`;
+
+/** «یکشنبه ۲۰ دی» from 2027-01-10 */
+export const birthdayText = (iso: string) => {
+  const d = new Date(`${iso}T12:00:00+03:30`);
+  const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fa-IR-u-ca-persian', { timeZone: 'Asia/Tehran', ...o }).format(d);
+  return `${f({ weekday: 'long' })} ${f({ day: 'numeric' })} ${f({ month: 'long' })}`;
+};

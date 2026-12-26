@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { hydrateCatalog } from './services/catalog';
+import { hydrateContent } from './services/content';
 import { isStandalone, registerServiceWorker } from './pwa/pwa';
 import './styles/theme.css';
 import './styles/global.css';
@@ -12,7 +13,7 @@ import './styles/global.css';
  * catalogue when they start. Without a server this is instant.
  */
 async function start() {
-  await hydrateCatalog();
+  await Promise.all([hydrateContent(), hydrateCatalog()]);
   const [{ default: App }, { CartProvider }, { AuthProvider }, { LocationProvider }] = await Promise.all([
     import('./App'),
     import('./state/cart'),

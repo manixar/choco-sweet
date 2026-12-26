@@ -441,3 +441,9 @@
     line-height: 1.6;
   }
 }
+/* the real map, and «how was it?» after delivery */
+.mapCard { display: grid; gap: 12px; padding: 20px; }
+.mapCard h2 { margin: 0; font-size: 17px; font-weight: 700; }
+.mapCard p { margin: 0; font-size: 12px; color: var(--color-muted); }
+.mapCard a, .ask a { font-size: 13px; font-weight: 600; color: var(--color-accent); }
+.ask { display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--radius-field); background: var(--color-accent-tint); }

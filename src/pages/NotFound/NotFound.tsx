@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { PageShell } from '../../components/layout/PageShell';
 import s from './NotFound.module.css';
+import { TEXTS } from '../../data/texts';
 
 /** A real «page not found» (search engines must not index broken links as the home page). */
 export default function NotFound() {
@@ -20,14 +21,14 @@ export default function NotFound() {
         <p className={s.emoji} aria-hidden>
           🥐❓
         </p>
-        <h1 className={s.title}>این شیرینی توی ویترین ما نیست!</h1>
-        <p className={s.copy}>شاید آدرس اشتباه تایپ شده، یا این صفحه دیگه وجود نداره.</p>
+        <h1 className={s.title}>{TEXTS.nf_title}</h1>
+        <p className={s.copy}>{TEXTS.nf_copy}</p>
         <div className={s.actions}>
           <Link to="/" className={s.primary}>
-            برگشت به خانه
+            {TEXTS.nf_home}
           </Link>
           <Link to="/collection" className={s.secondary}>
-            دیدن همهٔ شیرینی‌ها
+            {TEXTS.nf_all}
           </Link>
         </div>
       </section>

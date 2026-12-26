@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAuth } from '../../state/auth';
 import {
   AuthError,
+  birthWish,
   DEMO_CODE,
   isDemoAuth,
   OTP_LENGTH,
@@ -12,27 +13,27 @@ import {
   type Profile,
 } from '../../services/auth';
 import {
-  currentJalaliYear,
   formatMobile,
   isValidMobile,
-  JALALI_MONTHS,
   normalizeMobile,
   toEnDigits,
   toFaDigits,
 } from '../../lib/persian';
+import { BirthDate } from './BirthDate';
 import { DonutTimer } from './DonutTimer';
 import s from './AuthFlow.module.css';
+import { TEXTS, fill } from '../../data/texts';
 
 type Step = 'phone' | 'otp' | 'profile';
 
-const errText = (e: unknown, fallback = 'یه مشکلی پیش اومد؛ دوباره امتحان کن.') =>
+const errText = (e: unknown, fallback = TEXTS.net_error) =>
   e instanceof AuthError ? e.message : fallback;
 
 /**
  * Three cute steps before the first purchase:
  * 1) "thanks for shopping with us" + mobile number
  * 2) one-time code, with the donut-baking timer
- * 3) about you: first name, last name, mobile, birthday
+ * 3) about you, first login only: name and birthday, all optional
  */
 export function AuthFlow() {
   const { flowOpen, cancelFlow, finishFlow } = useAuth();
@@ -44,10 +45,16 @@ export function AuthFlow() {
     if (flowOpen) setStep('phone');
   }, [flowOpen]);
 
+  const skipProfile = () => finishFlow({ token, profile: { mobile, firstName: '', lastName: '', birthDate: '' } });
+  // the code is already accepted in the last step, so closing it only skips the optional form
+  const close = step === 'profile' ? skipProfile : cancelFlow;
+  const closeRef = useRef(close);
+  closeRef.current = close;
+
   // Escape closes; lock page scroll while open
   useEffect(() => {
     if (!flowOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && cancelFlow();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeRef.current();
     window.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -55,15 +62,15 @@ export function AuthFlow() {
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
     };
-  }, [flowOpen, cancelFlow]);
+  }, [flowOpen]);
 
   if (!flowOpen) return null;
 
   return (
-    <div className={s.overlay} onMouseDown={(e) => e.target === e.currentTarget && cancelFlow()}>
+    <div className={s.overlay} onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <section className={s.sheet} role="dialog" aria-modal="true" aria-labelledby="auth-title" key={step}>
         <span className={s.grip} aria-hidden />
-        <button className={s.close} onClick={cancelFlow} aria-label="بستن">
+        <button className={s.close} onClick={close} aria-label="بستن">
           ×
         </button>
 
@@ -92,9 +99,9 @@ export function AuthFlow() {
         {step === 'profile' && (
           <ProfileStep
             mobile={mobile}
+            onSkip={skipProfile}
             onDone={async (profile) => {
-              await saveProfile(token, profile);
-              finishFlow({ token, profile });
+              finishFlow({ token, profile: await saveProfile(token, profile) });
             }}
           />
         )}
@@ -121,7 +128,7 @@ function PhoneStep({ initial, onSent }: { initial: string; onSent: (mobile: stri
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!isValidMobile(value)) {
-      setError('شماره باید ۱۱ رقمی باشه و با ۰۹ شروع بشه 📱');
+      setError(TEXTS.login_bad_mobile);
       input.current?.focus();
       return;
     }
@@ -142,12 +149,12 @@ function PhoneStep({ initial, onSent }: { initial: string; onSent: (mobile: stri
     <form className={s.body} onSubmit={submit} noValidate>
       <BakeryFriend />
       <h2 id="auth-title" className={s.title}>
-        وای، ممنون که می‌خوای از ما بخری! 🥰
+        {TEXTS.login_title}
       </h2>
-      <p className={s.copy}>شماره موبایلت رو بده تا جعبه‌ت رو به اسم خودت ببندیم.</p>
+      <p className={s.copy}>{TEXTS.login_copy}</p>
 
       <label className={`${s.phoneField} ${error ? s.invalid : ''}`}>
-        <span className="visually-hidden">شماره موبایل</span>
+        <span className="visually-hidden">{TEXTS.me_mobile}</span>
 
         <input
           ref={input}
@@ -170,9 +177,9 @@ function PhoneStep({ initial, onSent }: { initial: string; onSent: (mobile: stri
       </p>
 
       <button className={s.primary} disabled={busy}>
-        {busy ? <span className={s.spinner} aria-label="در حال ارسال" /> : 'کد تأیید رو بفرست 🍩'}
+        {busy ? <span className={s.spinner} aria-label="در حال ارسال" /> : TEXTS.login_send}
       </button>
-      <p className={s.fine}>قول می‌دیم فقط برای خبرهای خوشمزه بهت پیام بدیم.</p>
+      <p className={s.fine}>{TEXTS.login_fine}</p>
     </form>
   );
 }
@@ -208,7 +215,7 @@ function OtpStep({
   const submit = async (code: string) => {
     if (code.length !== OTP_LENGTH || busy) return;
     if (Date.now() > endsAt) {
-      setError('این کد منقضی شده؛ یه کد تازه بگیر.');
+      setError(TEXTS.otp_expired);
       return;
     }
     setBusy(true);
@@ -260,7 +267,7 @@ function OtpStep({
       setDigits(Array(OTP_LENGTH).fill(''));
       window.setTimeout(() => boxes.current[0]?.focus(), 0);
     } catch (err) {
-      setError(errText(err, 'ارسال دوباره نشد؛ چند لحظه دیگه امتحان کن.'));
+      setError(errText(err, TEXTS.otp_resend_error));
     } finally {
       setBusy(false);
     }
@@ -269,16 +276,16 @@ function OtpStep({
   return (
     <div className={s.body}>
       <h2 id="auth-title" className={s.title}>
-        کد رو برات فرستادیم 💌
+        {TEXTS.otp_title}
       </h2>
       <p className={s.copy}>
-        به شمارهٔ{' '}
+        {TEXTS.otp_to}{' '}
         <bdi dir="ltr" className={s.mobile}>
           {formatMobile(mobile)}
         </bdi>{' '}
         •{' '}
         <button type="button" className={s.link} onClick={onEdit}>
-          ویرایش شماره
+          {TEXTS.otp_edit}
         </button>
       </p>
 
@@ -319,18 +326,18 @@ function OtpStep({
         ))}
       </div>
       <p className={s.error} role="alert">
-        {busy ? 'دارم چکش می‌کنم…' : error}
+        {busy ? TEXTS.otp_checking : error}
       </p>
 
       <DonutTimer remaining={remaining} total={ttl} />
 
       {remaining <= 0 ? (
         <button className={s.primary} onClick={resend} disabled={busy}>
-          ارسال مجدد کد 🔁
+          {TEXTS.otp_resend}
         </button>
       ) : (
         <button className={s.primary} onClick={() => submit(digits.join(''))} disabled={busy || digits.some((d) => !d)}>
-          تأیید کد
+          {TEXTS.otp_confirm}
         </button>
       )}
 
@@ -344,32 +351,22 @@ function OtpStep({
 }
 
 /* ---------- 3) about you ---------- */
-function ProfileStep({ mobile, onDone }: { mobile: string; onDone: (p: Profile) => Promise<void> }) {
+function ProfileStep({ mobile, onDone, onSkip }: { mobile: string; onDone: (p: Profile) => Promise<void>; onSkip: () => void }) {
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
-  const [day, setDay] = useState('');
-  const [month, setMonth] = useState('');
-  const [year, setYear] = useState('');
+  const [birthDate, setBirthDate] = useState<string | null>('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const firstInput = useRef<HTMLInputElement>(null);
 
-  const thisYear = useMemo(currentJalaliYear, []);
-  const years = useMemo(() => Array.from({ length: 90 }, (_, i) => thisYear - 6 - i), [thisYear]);
-  const maxDay = month && Number(month) > 6 ? 30 : 31;
-
   useEffect(() => firstInput.current?.focus(), []);
-  useEffect(() => {
-    if (Number(day) > maxDay) setDay(String(maxDay));
-  }, [day, maxDay]);
-
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const err: Record<string, string> = {};
     const name = /^[؀-ۿ‌\s]{2,}$/;
-    if (!name.test(first.trim())) err.first = 'نامت رو فارسی بنویس';
-    if (!name.test(last.trim())) err.last = 'نام خانوادگی رو فارسی بنویس';
-    if (!day || !month || !year) err.birth = 'روز، ماه و سال تولدت رو انتخاب کن';
+    if (first.trim() && !name.test(first.trim())) err.first = TEXTS.me_err_first;
+    if (last.trim() && !name.test(last.trim())) err.last = TEXTS.me_err_last;
+    if (birthDate === null) err.birth = TEXTS.me_err_birth;
     setErrors(err);
     if (Object.keys(err).length) return;
     setBusy(true);
@@ -378,10 +375,10 @@ function ProfileStep({ mobile, onDone }: { mobile: string; onDone: (p: Profile) 
         mobile,
         firstName: first.trim(),
         lastName: last.trim(),
-        birthDate: `${year}/${month.padStart(2, '0')}/${day.padStart(2, '0')}`,
+        birthDate: birthDate ?? '',
       });
     } catch (e2) {
-      setErrors({ form: errText(e2, 'ذخیره نشد؛ دوباره امتحان کن.') });
+      setErrors({ form: errText(e2, TEXTS.me_error) });
       setBusy(false);
     }
   };
@@ -392,16 +389,17 @@ function ProfileStep({ mobile, onDone }: { mobile: string; onDone: (p: Profile) 
         🎀
       </div>
       <h2 id="auth-title" className={s.title}>
-        خوش اومدی به خانوادهٔ چوکوبار!
+        {TEXTS.me_title}
       </h2>
-      <p className={s.copy}>یه کم خودت رو معرفی کن تا جعبه‌هات رو به اسم خودت بپیچیم.</p>
+      <p className={s.copy}>{TEXTS.me_copy}</p>
 
       <div className={s.grid2}>
         <label className={s.field}>
-          <span>نام</span>
+          <span>{TEXTS.me_first}</span>
           <input
             ref={firstInput}
             value={first}
+            maxLength={40}
             onChange={(e) => setFirst(e.target.value)}
             autoComplete="given-name"
             aria-invalid={Boolean(errors.first)}
@@ -409,9 +407,10 @@ function ProfileStep({ mobile, onDone }: { mobile: string; onDone: (p: Profile) 
           <em>{errors.first}</em>
         </label>
         <label className={s.field}>
-          <span>نام خانوادگی</span>
+          <span>{TEXTS.me_last}</span>
           <input
             value={last}
+            maxLength={60}
             onChange={(e) => setLast(e.target.value)}
             autoComplete="family-name"
             aria-invalid={Boolean(errors.last)}
@@ -421,49 +420,23 @@ function ProfileStep({ mobile, onDone }: { mobile: string; onDone: (p: Profile) 
       </div>
 
       <label className={s.field}>
-        <span>شماره موبایل</span>
+        <span>{TEXTS.me_mobile}</span>
         <div className={s.verified}>
           <input value={formatMobile(mobile)} readOnly dir="ltr" />
-          <b>تأیید شد ✓</b>
+          <b>{TEXTS.me_verified}</b>
         </div>
       </label>
 
-      <fieldset className={s.field}>
-        <legend>تاریخ تولد</legend>
-        <div className={s.birth}>
-          <select value={day} onChange={(e) => setDay(e.target.value)} aria-label="روز" aria-invalid={Boolean(errors.birth && !day)}>
-            <option value="">روز</option>
-            {Array.from({ length: maxDay }, (_, i) => (
-              <option key={i} value={String(i + 1)}>
-                {toFaDigits(String(i + 1))}
-              </option>
-            ))}
-          </select>
-          <select value={month} onChange={(e) => setMonth(e.target.value)} aria-label="ماه" aria-invalid={Boolean(errors.birth && !month)}>
-            <option value="">ماه</option>
-            {JALALI_MONTHS.map((m, i) => (
-              <option key={m} value={String(i + 1)}>
-                {m}
-              </option>
-            ))}
-          </select>
-          <select value={year} onChange={(e) => setYear(e.target.value)} aria-label="سال" aria-invalid={Boolean(errors.birth && !year)}>
-            <option value="">سال</option>
-            {years.map((y) => (
-              <option key={y} value={String(y)}>
-                {toFaDigits(String(y))}
-              </option>
-            ))}
-          </select>
-        </div>
-        <em className={errors.birth ? s.emError : ''}>{errors.birth || 'روز تولدت یه شیرینی مهمون مایی 🎂'}</em>
-      </fieldset>
+      {!birthWish() && <BirthDate onChange={setBirthDate} error={errors.birth} />}
 
       <p className={s.error} role="alert">
         {errors.form}
       </p>
       <button className={s.primary} disabled={busy}>
-        {busy ? <span className={s.spinner} aria-label="در حال ذخیره" /> : 'بزن بریم سراغ شیرینی‌ها 🧁'}
+        {busy ? <span className={s.spinner} aria-label="در حال ذخیره" /> : TEXTS.me_done}
+      </button>
+      <button type="button" className={s.link} onClick={onSkip} disabled={busy}>
+        {TEXTS.me_skip}
       </button>
     </form>
   );
