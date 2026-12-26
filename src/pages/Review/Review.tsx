@@ -14,11 +14,13 @@ import { asset, faNumber, toman } from '../../lib/format';
 import l from '../../styles/checkout-layout.module.css';
 import s from './Review.module.css';
 import { TEXTS, fill } from '../../data/texts';
+import { availablePayments, paymentOption, type PaymentMethod } from '../../data/payment';
 
 export default function Review() {
   const navigate = useNavigate();
   const { lines, subtotal, discount, shipping, total, clear, location, needsPlace, quoting, quoteToken, requote } = useCart();
-  const [payment, setPayment] = useState<'online' | 'wallet' | 'snappay'>('online');
+  const methods = availablePayments();
+  const [payment, setPayment] = useState<PaymentMethod | undefined>(methods[0]);
   const [accepted, setAccepted] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -77,37 +79,22 @@ export default function Review() {
           <section className={`${ui.card} ${s.payment}`} aria-label={TEXTS.rev_payment}>
             <h2 className={s.paymentHeading}>{TEXTS.rev_payment}</h2>
             <div className={s.options}>
-              <OptionTile name="payment" selected={payment === 'online'} onSelect={() => setPayment('online')} className={s.option}>
-                <span className={s.optionText}>
-                  <span className={`${s.optionTitle} ${payment === 'online' ? s.optionSelectedTitle : ''}`}>
-                    {TEXTS.rev_online}
-                  </span>
-                  <span className={`${s.optionHint} ${payment === 'online' ? s.optionSelectedHint : ''}`}>
-                    {TEXTS.rev_online_hint}
-                  </span>
-                </span>
-              </OptionTile>
-              <OptionTile name="payment" selected={payment === 'wallet'} onSelect={() => setPayment('wallet')} className={s.option}>
-                <span className={s.optionText}>
-                  <span className={`${s.optionTitle} ${payment === 'wallet' ? s.optionSelectedTitle : ''}`}>
-                    {TEXTS.rev_wallet}
-                  </span>
-                  <span className={`${s.optionHint} ${payment === 'wallet' ? s.optionSelectedHint : ''}`}>
-                    {TEXTS.rev_wallet_hint}
-                  </span>
-                </span>
-              </OptionTile>
-              <OptionTile name="payment" selected={payment === 'snappay'} onSelect={() => setPayment('snappay')} className={s.option}>
-                <span className={s.optionText}>
-                  <span className={`${s.optionTitle} ${payment === 'snappay' ? s.optionSelectedTitle : ''}`}>
-                    {TEXTS.rev_snappay}
-                  </span>
-                  <span className={`${s.optionHint} ${payment === 'snappay' ? s.optionSelectedHint : ''}`}>
-                    {TEXTS.rev_snappay_hint}
-                  </span>
-                </span>
-                <img src={asset('logo/snappay.webp')} alt="اسنپ‌پی" className={s.optionLogo} width={40} height={40} />
-              </OptionTile>
+              {methods.map((m) => {
+                const { title, hint } = paymentOption(m, delivery.method === 'pickup');
+                const on = payment === m;
+                return (
+                  <OptionTile key={m} name="payment" selected={on} onSelect={() => setPayment(m)} className={s.option}>
+                    <span className={s.optionText}>
+                      <span className={`${s.optionTitle} ${on ? s.optionSelectedTitle : ''}`}>{title}</span>
+                      <span className={`${s.optionHint} ${on ? s.optionSelectedHint : ''}`}>{hint}</span>
+                    </span>
+                    {m === 'snappay' && (
+                      <img src={asset('logo/snappay.webp')} alt="اسنپ‌پی" className={s.optionLogo} width={40} height={40} />
+                    )}
+                  </OptionTile>
+                );
+              })}
+              {!methods.length && <p className={s.orderError}>{TEXTS.pay_none}</p>}
             </div>
             <label className={s.terms}>
               <input
@@ -126,9 +113,11 @@ export default function Review() {
 
         <div className={l.asideCol}>
           <OrderSummary
-            actionLabel={busy ? TEXTS.rev_busy : TEXTS.rev_submit}
+            actionLabel={
+              busy ? TEXTS.rev_busy : payment === 'card' ? TEXTS.pay_submit_card : payment === 'cod' ? TEXTS.pay_submit_cod : TEXTS.rev_submit
+            }
             onAction={async () => {
-              if (!accepted || !lines.length || busy || quoting) return;
+              if (!accepted || !lines.length || busy || quoting || !payment) return;
               setError('');
               if (!hasApi) {
                 // demo mode: the order lives only in this browser
@@ -140,7 +129,7 @@ export default function Review() {
               if (!session?.token) return requireLogin();
               setBusy(true);
               try {
-                await submitOrder(lines, delivery, session.token, location, total, quoteToken);
+                await submitOrder(lines, delivery, session.token, location, total, quoteToken, payment);
                 refreshProfile();
                 clear();
                 navigate('/order/confirmed');

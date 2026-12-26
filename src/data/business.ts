@@ -37,6 +37,24 @@ export const BUSINESS = {
    * It appears in the footer. Leave empty until you have it.
    */
   enamadHtml: '',
+
+  /* ───────── Payment ───────── */
+  /**
+   * Card-to-card (کارت‌به‌کارت): the card the customer pays to. Leave `number` empty to hide this option.
+   * The name must be the card owner's name exactly as the bank shows it, so the customer can check it.
+   */
+  card: {
+    /** 16 digits, e.g. 6037991234567890 — پر کن */
+    number: '',
+    /** card owner, e.g. «مانیا …» — پر کن */
+    holder: '',
+    /** bank name, e.g. «ملی» — پر کن */
+    bank: '',
+  },
+  /** customers may pay when the box arrives (or at the shop for pickup) */
+  payOnDelivery: true,
+  /** true once an online gateway (Zarinpal, SnappPay, …) works on the server */
+  onlineGateway: false,
 };
 
 export type Business = typeof BUSINESS;

@@ -3,6 +3,7 @@ import { faNumber } from '../lib/format';
 import { formatMobile } from '../lib/persian';
 import type { ShippingInfo } from '../state/checkout';
 import { TEXTS } from '../data/texts';
+import { isManual, PAYMENT_LABELS, type PaymentMethod } from './payment';
 
 /** What the confirmation and tracking pages show. */
 export interface Order {
@@ -24,6 +25,10 @@ export interface Order {
   pickup?: boolean;
   /** server status (real mode): awaiting_payment, paid, baking, … */
   status?: OrderStatus;
+  /** how the customer pays (missing in orders saved before this existed) */
+  payment?: PaymentMethod;
+  /** the total in toman, for the card-to-card amount */
+  amount?: number;
   /** when each status was reached, newest last (real mode) */
   events?: { status: OrderStatus; at: string; note?: string }[];
 }
@@ -71,11 +76,6 @@ export const isPickup = (o: Order) => o.pickup ?? o.address.startsWith('دریا
 
 const KEY = 'chocobar-last-order';
 
-const PAYMENT_LABELS: Record<string, string> = {
-  online: 'درگاه آنلاین',
-  wallet: 'کیف پول چوکوبار',
-  snappay: 'اسنپ‌پی',
-};
 
 const persianDate = (d: Date, opts: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('fa-IR-u-ca-persian', { timeZone: 'Asia/Tehran', ...opts }).format(d);
@@ -92,11 +92,15 @@ let lastOrderCache: Order | null = null;
 export function placeOrder(
   lines: CartLine[],
   totals: { subtotal: number; shipping: number; total: number; discount?: number },
-  payment = 'online',
+  payment: PaymentMethod = 'online',
   delivery?: ShippingInfo | null,
 ): Order {
   const now = new Date();
+  const manual = isManual(payment);
   const order: Order = {
+    payment,
+    amount: totals.total,
+    ...(manual ? { status: 'awaiting_payment' as const } : {}),
     number: `CH-${1000 + Math.floor(Math.random() * 9000)}`,
     sample: false,
     items: lines.map((l) => ({
@@ -110,7 +114,7 @@ export function placeOrder(
     breakdown: (totals.discount ? `هدیه: −${faNumber(totals.discount)} • ` : '') + (totals.shipping
       ? `محصولات ${faNumber(totals.subtotal)} + ارسال ${faNumber(totals.shipping)} تومان`
       : `محصولات ${faNumber(totals.subtotal)} تومان • دریافت حضوری`),
-    paidVia: `پرداخت‌شده • ${PAYMENT_LABELS[payment] ?? payment}`,
+    paidVia: manual ? `${PAYMENT_LABELS[payment]} • ${TEXTS.pay_waiting}` : `پرداخت‌شده • ${PAYMENT_LABELS[payment] ?? payment}`,
     paidAt: `${persianDay(now)} • ساعت ${persianDate(now, { hour: '2-digit', minute: '2-digit', hour12: false })}`,
     deliveryWindow: delivery?.slot ?? '',
     recipient: delivery ? `${delivery.recipient} • ${formatMobile(delivery.mobile)}` : '',

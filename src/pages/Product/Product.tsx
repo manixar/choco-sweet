@@ -13,6 +13,27 @@ import { asset, faIndex, toman } from '../../lib/format';
 import s from './Product.module.css';
 
 const STAGE_WIDTH = 1344;
+/** where the pastry dock starts on the 1344×759 stage (see .dock) */
+const DOCK_TOP = 680;
+
+/**
+ * The stage is drawn at a fixed height. A pastry with many options makes the story column taller,
+ * so the dock (and the page under it) moves down by the overflow instead of covering the buttons.
+ */
+function useStoryOverflow(slugKey: string) {
+  const storyRef = useRef<HTMLElement>(null);
+  const [extra, setExtra] = useState(0);
+  useLayoutEffect(() => {
+    const el = storyRef.current;
+    if (!el) return;
+    const measure = () => setExtra(Math.max(0, Math.ceil(el.offsetTop + el.offsetHeight + 24 - DOCK_TOP)));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [slugKey]);
+  return { storyRef, extra };
+}
 
 function useStageScale() {
   const ref = useRef<HTMLDivElement>(null);
@@ -45,6 +66,7 @@ export default function Product() {
   }, [baseSlug]);
   const [showLayers, setShowLayers] = useState(true);
   const { ref, scale } = useStageScale();
+  const { storyRef, extra } = useStoryOverflow(baseSlug);
   const dockRef = useRef<HTMLElement>(null);
 
   // Keep the current pastry centred in the scrollable dock.
@@ -61,7 +83,7 @@ export default function Product() {
 
   return (
     <PageShell watermark="bold" ambient={product.ambient} footer={false}>
-      <div ref={ref} className={s.viewport} style={{ ['--scale' as string]: scale }}>
+      <div ref={ref} className={s.viewport} style={{ ['--scale' as string]: scale, ['--extra' as string]: `${extra}px` }}>
         <div className={s.stage}>
           {/* Layers in Figma stacking order, bottom → top */}
           <div className={`${s.abs} ${s.shadow}`} aria-hidden>
@@ -76,7 +98,7 @@ export default function Product() {
             className={`${s.abs} ${s.pastry} ${s.pastrySwap}`}
           />
 
-          <section className={`${s.abs} ${s.story}`}>
+          <section ref={storyRef} className={`${s.abs} ${s.story}`}>
             <p className={s.category}>
               <span className={s.accent} aria-hidden />
               {product.categoryLabel}

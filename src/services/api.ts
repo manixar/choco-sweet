@@ -129,6 +129,8 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   const url = /^https?:\/\//.test(path) ? path : `${BASE}${path}`;
   const token = typeof opts.auth === 'string' ? opts.auth : opts.auth ? savedToken() : undefined;
   const tries = method === 'GET' ? 2 : 1;
+  /** a file upload: the browser sets the multipart Content-Type itself */
+  const isForm = typeof FormData !== 'undefined' && opts.body instanceof FormData;
 
   for (let attempt = 1; ; attempt++) {
     const timeout = new AbortController();
@@ -141,10 +143,10 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
         signal: timeout.signal,
         headers: {
           Accept: 'application/json',
-          ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+          ...(opts.body !== undefined && !isForm ? { 'Content-Type': 'application/json' } : {}),
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+        body: isForm ? (opts.body as FormData) : opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
       });
     } catch {
       clearTimeout(timer);

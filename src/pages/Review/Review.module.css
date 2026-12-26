@@ -150,6 +150,9 @@
   .optionText {
     white-space: normal;
   }
+  .options {
+    align-items: stretch;
+  }
 }
 
 /* payment provider logo at the end of its option */

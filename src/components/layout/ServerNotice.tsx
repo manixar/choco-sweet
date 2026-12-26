@@ -1,20 +1,25 @@
 import { catalogProblem, useCatalogVersion } from '../../services/catalog';
 
 /**
- * Development only: says so when the products on screen are the built-in ones,
- * because without the server's products no order can be placed.
+ * Says so when the products on screen are the built-in ones (the server did not answer, or has
+ * no products), because then no order can be placed.
+ *   while developing → a technical hint for the developer
+ *   on the live site → a short, friendly line for the customer
  */
 export function ServerNotice() {
   useCatalogVersion();
-  if (!import.meta.env.DEV || !catalogProblem) return null;
+  if (!catalogProblem) return null;
+  const text = import.meta.env.DEV
+    ? catalogProblem === 'empty'
+      ? '[فقط برای برنامه‌نویس] بک‌اند وصله ولی جدول محصولات خالیه؛ محصولات نمونه نشون داده می‌شن و سفارش ثبت نمی‌شه.'
+      : '[فقط برای برنامه‌نویس] بک‌اند جواب نداد؛ API_PROXY_TARGET رو توی .env.local چک کن (پیش‌فرض: Django روی پورت ۸۰۰۰).'
+    : 'ویترین آنلاین چند دقیقه‌ای در حال به‌روزرسانیه و فعلاً ثبت سفارش ممکن نیست؛ کمی بعد دوباره سر بزن 🍩';
   return (
     <p
       role="status"
-      style={{ padding: '10px 16px', textAlign: 'center', fontSize: 13, background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}
+      style={{ padding: '10px 16px', textAlign: 'center', fontSize: 13, lineHeight: 1.8, background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}
     >
-      {catalogProblem === 'empty'
-        ? 'بک‌اند وصل است، ولی جدول محصولات خالی است؛ محصولات نمونهٔ سایت نمایش داده می‌شوند و سفارش ثبت نمی‌شود.'
-        : 'به بک‌اند وصل نشد؛ محصولات نمونهٔ سایت نمایش داده می‌شوند. مطمئن شو Django روی پورت ۸۰۰۰ روشن است و صفحه را تازه کن.'}
+      {text}
     </p>
   );
 }

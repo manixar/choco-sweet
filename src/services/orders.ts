@@ -19,6 +19,7 @@ import { api, apiAll, ApiError, media } from './api';
 import { loadDetail } from './catalog';
 import { slotIdLabel } from './delivery';
 import { TEXTS, fill } from '../data/texts';
+import { isManual, noteWithPayment, PAYMENT_LABELS, paymentOf, type PaymentMethod } from '../data/payment';
 
 interface ApiOrderItem {
   product_id: number;
@@ -110,6 +111,7 @@ async function addressId(d: ShippingInfo, token: string): Promise<number> {
 export function toOrder(o: ApiOrder, delivery?: ShippingInfo | null): Order {
   const created = o.created_at ? new Date(o.created_at) : new Date();
   const discount = o.items.reduce((n, it) => n + (it.discount ?? 0), 0);
+  const payment = paymentOf(o.payment_method, o.note);
   const birthday = (o.discount_total ?? 0) - discount;
   const fee = o.shipping_fee ?? 0;
   return {
@@ -133,7 +135,13 @@ export function toOrder(o: ApiOrder, delivery?: ShippingInfo | null): Order {
       (o.delivery_method === 'courier'
         ? `محصولات ${faNumber(o.subtotal)} + ارسال ${faNumber(fee)} تومان`
         : `محصولات ${faNumber(o.subtotal)} تومان • دریافت حضوری`),
-    paidVia: o.paid_at ? `پرداخت‌شده${o.payment_method ? ` • ${o.payment_method}` : ''}` : STATUS_FA[o.status],
+    payment,
+    amount: o.total,
+    paidVia: o.paid_at
+      ? `پرداخت‌شده${payment ? ` • ${PAYMENT_LABELS[payment]}` : ''}`
+      : payment && isManual(payment) && o.status === 'awaiting_payment'
+        ? `${PAYMENT_LABELS[payment]} • ${TEXTS.pay_waiting}`
+        : STATUS_FA[o.status],
     paidAt: persianStamp(o.paid_at ? new Date(o.paid_at) : created),
     deliveryWindow: delivery?.slot || slotIdLabel(o.slot),
     pickup: o.delivery_method === 'pickup',
@@ -146,7 +154,15 @@ export function toOrder(o: ApiOrder, delivery?: ShippingInfo | null): Order {
 }
 
 /** Place the order on the server and remember it for the confirmation page. */
-export async function submitOrder(lines: CartLine[], delivery: ShippingInfo, token: string, place: PickedLocation | null, total: number, quote?: string): Promise<Order> {
+export async function submitOrder(
+  lines: CartLine[],
+  delivery: ShippingInfo,
+  token: string,
+  place: PickedLocation | null,
+  total: number,
+  quote?: string,
+  payment: PaymentMethod = 'card',
+): Promise<Order> {
   if (!delivery.slotId) throw new ApiError(TEXTS.order_no_slot);
   const items = await orderItems(lines);
   const courier = delivery.method === 'courier';
@@ -162,10 +178,14 @@ export async function submitOrder(lines: CartLine[], delivery: ShippingInfo, tok
       address_id: courier ? await addressId(delivery, token) : null,
       ...(courier && place ? { lat: place.lat, lng: place.lng, ...(quote ? { quote } : {}) } : {}),
       expected_total: total, // the server refuses the order if its own price is different
-      ...(delivery.note.trim() ? { note: delivery.note.trim().slice(0, 300) } : {}),
+      // the server has no payment field yet: the method also goes at the start of the note for the panel
+      payment_method: payment,
+      note: noteWithPayment(payment, delivery.note),
     },
   });
-  return rememberOrder(toOrder(order, delivery));
+  const placed = toOrder(order, delivery);
+  placed.payment ??= payment;
+  return rememberOrder(placed);
 }
 
 /** The customer's orders, newest first. */
@@ -180,6 +200,7 @@ export async function fetchOrder(number: string, token: string, previous?: Order
   if (previous?.number !== fresh.number) return fresh; // an older order: just show it
   // keep the friendly delivery-window wording saved at checkout
   if (previous.deliveryWindow) fresh.deliveryWindow = previous.deliveryWindow;
+  fresh.payment ??= previous.payment;
   return rememberOrder(fresh);
 }
 

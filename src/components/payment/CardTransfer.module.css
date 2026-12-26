@@ -1,0 +1,229 @@
+.box {
+  margin-top: 24px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.title {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* a little bank card */
+.cardFace {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 24px;
+  max-width: 420px;
+  border-radius: 22px;
+  color: var(--color-on-accent);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(255, 255, 255, 0.22), transparent 55%),
+    linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-strong) 60%, var(--color-caramel) 140%);
+  box-shadow: 0 14px 30px -18px rgba(134, 27, 47, 0.7);
+}
+
+.bank {
+  font-size: 12px;
+  opacity: 0.85;
+  min-height: 1em;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.number {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  user-select: all;
+}
+
+.holder {
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+.copy {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.amountRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--color-accent);
+}
+
+.amountLabel {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.amount {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--color-border);
+}
+
+.formTitle {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.hint {
+  font-size: 11px;
+  color: var(--color-subtle);
+}
+
+.input {
+  width: 100%;
+  max-width: 360px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-field);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font-size: 15px;
+  color: var(--color-text);
+  text-align: left;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.input:focus {
+  border-color: var(--color-accent);
+}
+
+.short {
+  max-width: 120px;
+  letter-spacing: 4px;
+}
+
+.fileRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.fileButton {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  border: 1px dashed var(--color-accent);
+  color: var(--color-accent);
+  font-size: 12px;
+  background: var(--color-accent-tint);
+}
+
+.fileName {
+  font-size: 11px;
+  color: var(--color-subtle);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 200px;
+}
+
+.error {
+  padding: 10px 14px;
+  border-radius: var(--radius-field);
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  font-size: 12px;
+}
+
+.send {
+  align-self: flex-start;
+}
+
+.sent {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--color-border);
+}
+
+.sentTitle {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+.sentCopy {
+  font-size: 13px;
+  color: var(--color-muted);
+  line-height: 1.9;
+}
+
+.message {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-field);
+  background: var(--color-panel);
+  border: 1px solid var(--color-border);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.9;
+  white-space: pre-wrap;
+}
+
+.messageActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-accent);
+}
+
+@media (max-width: 700px) {
+  .cardFace {
+    padding: 18px;
+  }
+  .number {
+    font-size: clamp(15px, 4.6vw, 18px);
+    letter-spacing: 0.5px;
+  }
+  .amountRow {
+    flex-wrap: wrap;
+  }
+}

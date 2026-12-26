@@ -6,10 +6,32 @@ import { faNumber } from '../../lib/format';
 import { asset } from '../../lib/format';
 import s from './Confirmation.module.css';
 import { TEXTS, fill } from '../../data/texts';
+import { CardTransfer } from '../../components/payment/CardTransfer';
+import { BUSINESS } from '../../data/business';
 
 export default function Confirmation() {
   const o = getLastOrder();
   const unpaid = o.status === 'awaiting_payment';
+  const byCard = unpaid && o.payment === 'card' && Boolean(BUSINESS.card.number);
+  const onDelivery = unpaid && o.payment === 'cod';
+  const eyebrow = o.sample
+    ? 'نمونه سفارش • پرداخت موفق'
+    : byCard
+      ? TEXTS.done_card
+      : onDelivery
+        ? TEXTS.done_cod
+        : unpaid
+          ? TEXTS.done_unpaid
+          : TEXTS.done_paid;
+  const lede = byCard
+    ? TEXTS.done_copy_card
+    : onDelivery
+      ? isPickup(o)
+        ? TEXTS.done_copy_cod_pickup
+        : TEXTS.done_copy_cod
+      : unpaid
+        ? TEXTS.done_copy_unpaid
+        : TEXTS.done_copy;
   return (
     <PageShell>
       <div className={s.grid}>
@@ -20,18 +42,14 @@ export default function Confirmation() {
                 <Icon src="icons/check-32.svg" size={32} />
               </span>
               <div className={s.statementCopy}>
-                <p className={s.eyebrow}>
-                  {o.sample ? 'نمونه سفارش • پرداخت موفق' : unpaid ? TEXTS.done_unpaid : TEXTS.done_paid}
-                </p>
+                <p className={s.eyebrow}>{eyebrow}</p>
                 <h1 className={s.title}>{TEXTS.done_title}</h1>
               </div>
             </div>
-            <p className={s.lede}>
-              {unpaid
-                ? TEXTS.done_copy_unpaid
-                : TEXTS.done_copy}
-            </p>
+            <p className={s.lede}>{lede}</p>
           </header>
+
+          {byCard && <CardTransfer order={o} />}
 
           <section className={`${ui.card} ${s.receipt}`} aria-label="جزئیات سفارش">
             <div className={s.receiptHead}>

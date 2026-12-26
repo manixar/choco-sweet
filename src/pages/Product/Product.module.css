@@ -6,7 +6,8 @@
 .viewport {
   position: relative;
   flex: 1;
-  height: calc(759px * var(--scale, 1));
+  /* --extra: how far a tall story column pushes the dock down (set in Product.tsx) */
+  height: calc((759px + var(--extra, 0px)) * var(--scale, 1));
 }
 
 .stage {
@@ -14,7 +15,7 @@
   top: 0;
   left: 0;
   width: 1344px;
-  height: 759px;
+  height: calc(759px + var(--extra, 0px));
   transform: scale(var(--scale, 1));
   transform-origin: top left;
 }
@@ -332,7 +333,7 @@
 
 .dock {
   left: 50px;
-  top: 680px;
+  top: calc(680px + var(--extra, 0px));
   width: 1244px;
   height: 76px;
   padding: 10px;
