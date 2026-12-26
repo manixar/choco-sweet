@@ -1,15 +1,4 @@
-/* ─────────────────────────────────────────────
-   Login with mobile number + one-time code (OTP).
 
-   With the server (VITE_API_URL set, see services/api.ts):
-     POST /api/v1/auth/otp/request/  { mobile }          → { mobile, expires_in }
-     POST /api/v1/auth/otp/verify/   { mobile, code }    → { token, user }
-     PATCH /api/v1/me/               { first_name, ... } (Authorization: Bearer token)
-     POST /api/v1/auth/logout/
-
-   Without it (demo mode) no SMS is sent: the code is always DEMO_CODE and the
-   modal shows it, so the flow can be tried end to end.
-   ───────────────────────────────────────────── */
 
 import { api, ApiError, hasApi } from './api';
 
@@ -49,7 +38,7 @@ export const profileFromUser = (u: ApiUser): Profile | undefined =>
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Server errors become AuthError, which the login modal shows as-is. */
-async function guard<T>(run: () => Promise<T>, fallback?: string): Promise<T> {
+/*async function guard<T>(run: () => Promise<T>, fallback?: string): Promise<T> {
   try {
     return await run();
   } catch (e) {
@@ -59,7 +48,24 @@ async function guard<T>(run: () => Promise<T>, fallback?: string): Promise<T> {
     }
     throw new AuthError('یه مشکلی پیش اومد؛ دوباره امتحان کن.');
   }
+}*/
+
+async function guard<T>(run: () => Promise<T>, fallback?: string): Promise<T> {
+  try {
+    return await run();
+  } catch (e) {
+    if (e instanceof ApiError) {
+      if (e.status === 400 && fallback) {
+        const serverSaidPersian = /[\u0600-\u06FF]/.test(e.message) && !e.message.startsWith('یه مشکلی');
+        throw new AuthError(serverSaidPersian ? e.message : fallback);
+      }
+      throw new AuthError(e.message);
+    }
+    throw new AuthError("یه مشکلی پیش اومده");
 }
+}
+
+
 
 export async function requestOtp(mobile: string): Promise<{ ttl: number }> {
   if (isDemoAuth) {
